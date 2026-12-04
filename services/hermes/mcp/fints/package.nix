@@ -85,7 +85,7 @@ let
     #
     # The gateway/model defaults live in categorize.py and are declared in
     # ../fints.nix for the MCP server; a systemd cron unit that sets neither
-    # still gets loopback Gemma4-E4B from the Python defaults.
+    # still gets loopback Qwen4-35B-A3B from the Python defaults.
     label = pkgs.writeShellScriptBin "fints-label" ''
         exec ${python}/bin/python3 ${src}/label.py "$@"
     '';

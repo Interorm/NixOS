@@ -6,16 +6,54 @@
 
     cfg = config.services.llama-cpp;
 
+    # Qwen4 (arch `qwen4exp`, per-layer n-gram table via --ple, --lazy-mode) landed in
+    # ggml-org/llama.cpp#33626 on 2026-12-03 -- newer than any release and than
+    # nixpkgs' llama-cpp, so the source is pinned to a master commit.  Bump `rev` +
+    # `hash` (nix flake prefetch github:ggml-org/llama.cpp/<rev>) to move it; drop the
+    # whole pin once nixpkgs ships a release containing the PR.
+    qwen4Src = pkgs.fetchFromGitHub {
+        owner = "ggml-org";
+        repo = "llama.cpp";
+        rev = "1579b02545274244eb159d204218d8dfab37baf0";
+        hash = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
+    };
+
     llamacpp = (pkgs.llama-cpp.override {
         cudaSupport = true;
         inherit cudaPackages;
     }).overrideAttrs (oldAttrs: {
+        version = "1.1.1-unstable-2026-12-04";
+        src = qwen4Src;
+
+        # nixpkgs' patch (initialise backends in tests) targets the old tree.
+        patches = [];
+
+        # Upstream moved the chat UI from tools/ui to ui/apps/chat (several lockfiles), which
+        # nixpkgs' `npmRoot = "tools/ui"` build cannot follow.  Build the server headless
+        # (API only -- Hermes and the model-gateway never use the embedded UI) instead of
+        # re-deriving npm hashes; with both UI switches OFF upstream embeds nothing and
+        # does not try to download a prebuilt UI inside the sandbox.
+        nativeBuildInputs = lib.filter
+            (p: !(lib.elem (p.outPath or "") [ pkgs.npmHooks.npmConfigHook.outPath pkgs.nodejs_latest.outPath ]))
+            (oldAttrs.nativeBuildInputs or []);
+        preConfigure = "";
+
         cmakeFlags = (oldAttrs.cmakeFlags or []) ++ [
             ("-DGGML_CUDA=" + (if cfg.cuda then "ON" else "OFF"))
             "-DGGML_CUDA_F16=OFF"
-            ("-DCMAKE_CUDA_ARCHITECTURES=" + (toString cfg.cuda_architecture)) 
+            ("-DCMAKE_CUDA_ARCHITECTURES=" + (toString cfg.cuda_architecture))
+            "-DLLAMA_BUILD_UI=OFF"
+            "-DLLAMA_USE_PREBUILT_UI=OFF"
+            # nixpkgs bakes its own (old) commit into `--version`; later flags win.
+            "-DLLAMA_BUILD_COMMIT=${builtins.substring 0 7 qwen4Src.rev}"
         ];
     });
+
+    hf = config.services.huggingface-models;
+    modelFiles = m: m.model.shards ++ lib.optional (m.model.ple != null) m.model.ple;
+    # Anchor shard (index 0) is what --model gets; the table, when separate, is last.
+    modelPath = name: m: if m.model.shards != [] then lib.head hf.filePaths.${name} else hf.paths.${name};
+    plePath = name: m: lib.last hf.filePaths.${name};
 
     argPairs = attrs: lib.concatLists (lib.mapAttrsToList (name: value:
         if value == true then [ "--${name}" ]
@@ -56,7 +94,32 @@ in {
 
                     model = {
                         repo = lib.mkOption { type = lib.types.str; };
-                        file = lib.mkOption { type = lib.types.str; };
+                        file = lib.mkOption {
+                            type = lib.types.nullOr lib.types.str;
+                            default = null;
+                            description = "A single-file GGUF, as named inside the repo. Mutually exclusive with `shards`.";
+                        };
+                        shards = lib.mkOption {
+                            type = lib.types.listOf lib.types.str;
+                            default = [];
+                            example = [ "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf" ];
+                            description = ''
+                                Shards of a split GGUF, as named inside the repo, in order; the
+                                first is the one passed to --model (llama.cpp locates "-0000N-of-0000M"
+                                siblings next to it by name, which is why the download module keeps
+                                basenames). List only shard 1 when the n-gram table comes from `ple`.
+                            '';
+                        };
+                        ple = lib.mkOption {
+                            type = lib.types.nullOr lib.types.str;
+                            default = null;
+                            example = "engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file";
+                            description = ''
+                                Per-layer n-gram table (Qwen4 "engram") as a separate file, passed as
+                                --ple. Replaces the quant's own table shard, so any precision from the
+                                repo's engram/ folder can be mixed with any quant.
+                            '';
+                        };
                         mtp = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
                         mmproj = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
                     };
@@ -81,6 +144,12 @@ in {
     config = lib.mkIf (cfg.instances != {})  {
 
         assertions = [{
+            assertion = lib.all (m: (m.model.file != null) != (m.model.shards != [])) (lib.attrValues cfg.instances);
+            message = "services.llama-cpp: every instance needs exactly one of model.file or model.shards.";
+        } {
+            assertion = lib.all (m: m.model.ple == null || m.model.shards != []) (lib.attrValues cfg.instances);
+            message = "services.llama-cpp: model.ple needs model.shards (the table is stored beside the shards).";
+        } {
             assertion = lib.length (map (i: i.port) (lib.attrValues cfg.instances)) == lib.length (lib.unique (map (i: i.port) (lib.attrValues cfg.instances)));
             message = "All llama-cpp instances must have unique ports";
         }];
@@ -88,7 +157,11 @@ in {
         environment.systemPackages = [ llamacpp ];
         
         services.huggingface-models.models = lib.mkMerge (lib.mapAttrsToList (name: m:
-            { ${name} = { repo = m.model.repo; file = m.model.file; target = "${name}.gguf"; }; } //
+            (if m.model.shards != []
+                # Multi-file model: one fetch, one directory named after the instance, every
+                # file kept under its repo basename (see huggingface-models `files`).
+                then { ${name} = { repo = m.model.repo; files = modelFiles m; target = name; }; }
+                else { ${name} = { repo = m.model.repo; file = m.model.file; target = "${name}.gguf"; }; }) //
             lib.optionalAttrs (m.model.mtp != null) { "${name}-mtp" = { repo = m.model.repo; file = m.model.mtp; target = "${name}-mtp.gguf"; }; } //
             lib.optionalAttrs (m.model.mmproj != null) { "${name}-mmproj" = { repo = m.model.repo; file = m.model.mmproj; target = "${name}-mmproj.gguf"; }; }
         ) cfg.instances);
@@ -107,7 +180,8 @@ in {
                 Type = "simple";
                 Environment = if m.device != null then "CUDA_VISIBLE_DEVICES=${toString m.device}" else "";
                 ExecStart = lib.escapeShellArgs (
-                    [ "${llamacpp}/bin/llama-server" "--model" config.services.huggingface-models.paths.${name} ]
+                    [ "${llamacpp}/bin/llama-server" "--model" (modelPath name m) ]
+                    ++ lib.optionals (m.model.ple != null) [ "--ple" (plePath name m) ]
                     ++ lib.optionals (m.model.mtp != null) [ "--model-draft" config.services.huggingface-models.paths."${name}-mtp" ]
                     ++ lib.optionals (m.model.mmproj != null) [ "--mmproj" config.services.huggingface-models.paths."${name}-mmproj" ]
                     ++ [ "--alias" "${name}" ]

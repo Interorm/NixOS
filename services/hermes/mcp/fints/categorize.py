@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Transaction categorization: rules first, Gemma4-E4B second, honest NULL last.
+"""Transaction categorization: rules first, the local always-on model (Qwen4-35B-A3B) second, honest NULL last.
 
 Design, in the order the pipeline runs:
 
@@ -28,7 +28,7 @@ PRIVACY (hard requirement, enforced in code, not in a comment):
 
 Model choice is deliberate and must NOT be "upgraded": Qwen3.8-27B sits behind
 a Wake-on-LAN proxy, so using it from the 06:00 cron would physically boot
-Karl's workstation every morning. Gemma4-E4B is always on.
+Karl's workstation every morning. The local model is always on.
 """
 import json
 import os
@@ -47,7 +47,7 @@ import db  # noqa: E402
 
 # ---------- fleet config ----------
 GATEWAY = os.environ.get("HERMES_GATEWAY", "http://127.0.0.1:8080/v1")
-MODEL = os.environ.get("FINANCE_LABEL_MODEL", "Gemma4-E4B")
+MODEL = os.environ.get("FINANCE_LABEL_MODEL", "Qwen4-35B-A3B")
 MAX_CONCURRENCY = 2        # per-model cap across the fleet
 BATCH_SIZE = 15            # measured, see README ("tune, don't assume")
 REQUEST_TIMEOUT = 300

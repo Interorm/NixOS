@@ -79,7 +79,7 @@ def main():
     os.environ["FINTS_DB"] = os.path.join(tmp, "eval.db")
     try:
         # ---------- A. gateway ----------
-        section("A. gateway serves Gemma4-E4B")
+        section(f"A. gateway serves {categorize.MODEL}")
         with urllib.request.urlopen(
                 "http://127.0.0.1:8080/gateway/status", timeout=15) as r:
             status = json.loads(r.read().decode())
@@ -113,7 +113,7 @@ def main():
               all(k in truth for k in truth), f"{len(truth)} rows")
 
         # ---------- B. full pipeline ----------
-        section("B. full pipeline against live Gemma4-E4B")
+        section(f"B. full pipeline against live {categorize.MODEL}")
         t0 = time.time()
         report = categorize.run_pipeline(con, limit=500, verbose=True)
         elapsed = time.time() - t0
