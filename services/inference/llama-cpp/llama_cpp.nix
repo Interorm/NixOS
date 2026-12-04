@@ -42,6 +42,12 @@
         npmRoot = null;
         npmDepsHash = null;
 
+        # nixpkgs enables upstream's ctest suite for this package.  Four of its tests need the
+        # network (huggingface download) or extra Python modules, neither of which exists in the
+        # sandbox, and none exercise the CUDA backend (no GPU in the sandbox) -- they only cost
+        # build time and fail the whole derivation.
+        doCheck = false;
+
         # Master's ggml-cuda.cu includes <nvml.h> (the library itself is dlopen'ed at runtime
         # via ggml-backend-dl.h, so only the header is needed -- no link flag, no stub lib).
         # nixpkgs' 1.1.0 recipe predates that.  The header lives in the `include` output.
@@ -50,6 +56,7 @@
         cmakeFlags = (oldAttrs.cmakeFlags or []) ++ [
             ("-DGGML_CUDA=" + (if cfg.cuda then "ON" else "OFF"))
             "-DGGML_CUDA_F16=OFF"
+            "-DLLAMA_BUILD_TESTS=OFF"
             ("-DCMAKE_CUDA_ARCHITECTURES=" + (toString cfg.cuda_architecture))
             "-DLLAMA_BUILD_UI=OFF"
             "-DLLAMA_USE_PREBUILT_UI=OFF"
