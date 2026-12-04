@@ -42,8 +42,8 @@ in {
                     override-tensor = "per_layer_token_embd=CPU";
                     n-cpu-moe = 38;
 
-                    load-mode = "mmap";
-                    lazy-mode = "on";
+                    load-mode = "mlock";
+                    lazy-mode = "off";
                     no-mmproj-offload = true;               # vision encoder on CPU: keeps ~1 GB VRAM
 
                     threads = 4;
