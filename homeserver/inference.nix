@@ -39,7 +39,6 @@ in {
 
                 device = 0;
                 arguements = {
-                    n-gpu-layers = "999";
                     override-tensor = "per_layer_token_embd=CPU";
                     load-mode = "mmap";
                     lazy-mode = "on";
