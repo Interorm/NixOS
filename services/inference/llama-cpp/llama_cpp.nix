@@ -37,6 +37,11 @@
             (p: !(lib.elem (p.outPath or "") [ pkgs.npmHooks.npmConfigHook.outPath pkgs.nodejs_latest.outPath ]))
             (oldAttrs.nativeBuildInputs or []);
         preConfigure = "";
+        # `npmDeps` is its own fetchNpmDeps derivation: it stays a build INPUT (and builds
+        # against the vanished tools/ui) unless the attribute itself is dropped.
+        npmDeps = null;
+        npmRoot = null;
+        npmDepsHash = null;
 
         cmakeFlags = (oldAttrs.cmakeFlags or []) ++ [
             ("-DGGML_CUDA=" + (if cfg.cuda then "ON" else "OFF"))
