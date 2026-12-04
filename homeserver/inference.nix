@@ -27,47 +27,74 @@ in {
 
         instances = {
 
-                "Qwen4-35B-A3B" = {
+            Gemma4-E4B = {
                 port = 8070;
 
                 model = {
-                    repo = "unsloth/Qwen4-35B-A3B-GGUF";
-                    shards = [ "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf" ];
-                    ple = "engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file";
+                    repo = "unsloth/gemma-4-E4B-it-qat-GGUF";
+                    file = "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf";
+                    mtp = "mtp-gemma-4-E4B-it.gguf";
                     mmproj = "mmproj-F16.gguf";
                 };
 
                 device = 0;
                 arguements = {
-                    override-tensor = "per_layer_token_embd=CPU";
-                    n-cpu-moe = 38;
+                    n-gpu-layers = "999";
+                    flash-attn = "off";
 
-                    load-mode = "mmap";
-                    lazy-mode = "on";
-                    no-mmproj-offload = true;               # vision encoder on CPU: keeps ~1 GB VRAM
+                    spec-type = "draft-mtp";
+                    spec-draft-n-max = 4;
 
-                    threads = 4;
-                    threads-batch = 8;
-
-                    flash-attn = "on";                     
-                    cache-type-k = "q8_0";
-                    cache-type-v = "q4_0";
-
-                    spec-type = "draft-mtp";                
-                    spec-draft-n-max = 2;                 
-
-                    parallel = 2;
+                    parallel = 4;
                     kv-unified = true;
-                    ctx-size = 262144;
-                    ctx-checkpoints = 4;
 
-                    # Thinking-mode sampling from the model card.
-                    temp = "1.0";
-                    top-p = "0.95";
-                    top-k = 20;
-                    min-p = "0.0";
+                    ctx-size = 100000;
+                    ctx-checkpoints = 4;
+                    cache-type-k = "q8_0";
                 };
             };
+
+            # "Qwen4-35B-A3B" = {
+            #     port = 8070;
+
+            #     model = {
+            #         repo = "unsloth/Qwen4-35B-A3B-GGUF";
+            #         shards = [ "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf" ];
+            #         ple = "engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file";
+            #         mmproj = "mmproj-F16.gguf";
+            #     };
+
+            #     device = 0;
+            #     arguements = {
+            #         override-tensor = "per_layer_token_embd=CPU";
+            #         n-cpu-moe = 38;
+
+            #         load-mode = "mmap";
+            #         lazy-mode = "on";
+            #         no-mmproj-offload = true;               # vision encoder on CPU: keeps ~1 GB VRAM
+
+            #         threads = 4;
+            #         threads-batch = 8;
+
+            #         flash-attn = "on";                     
+            #         cache-type-k = "q8_0";
+            #         cache-type-v = "q4_0";
+
+            #         spec-type = "draft-mtp";                
+            #         spec-draft-n-max = 2;                 
+
+            #         parallel = 2;
+            #         kv-unified = true;
+            #         ctx-size = 262144;
+            #         ctx-checkpoints = 4;
+
+            #         # Thinking-mode sampling from the model card.
+            #         temp = "1.0";
+            #         top-p = "0.95";
+            #         top-k = 20;
+            #         min-p = "0.0";
+            #     };
+            # };
 
             "Qwen2.5-Coder-7B" = {
                 port = 8060;

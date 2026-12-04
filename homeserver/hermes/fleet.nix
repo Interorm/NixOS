@@ -38,7 +38,7 @@ in {
     services.hermes-agents = {
         enable = true;
 
-        defaultModel = "Qwen3.8-Flash-Next";
+        defaultModel = "Gemma4-E4B";
 
         dashboard.host = "0.0.0.0";
 
@@ -57,7 +57,7 @@ in {
             model_overrides.custom = {
                 "Qwen3.8-27B".context_window = 240000;
                 "Qwen3.8-Flash-Next".context_window = 390000;
-                "Qwen4-35B-A3B".context_window = 250000;
+                # "Qwen4-35B-A3B".context_window = 250000;
             };
 
             compression = {
@@ -71,19 +71,19 @@ in {
             auxiliary = {
                 approval = {
                     provider = "custom";
-                    model = "Qwen4-35B-A3B";
+                    model = "Gemma4-E4B";
                     base_url = "http://127.0.0.1:8080/v1";
                     api_key = "\${OPENAI_API_KEY}";
                 };
                 title_generation = {
                     provider = "custom";
-                    model = "Qwen4-35B-A3B";
+                    model = "Gemma4-E4B";
                     base_url = "http://127.0.0.1:8080/v1";
                     api_key = "\${OPENAI_API_KEY}";
                 };
                 vision = {
                     provider = "custom";
-                    model = "Qwen4-35B-A3B";
+                    model = "Gemma4-E4B";
                     base_url = "http://127.0.0.1:8080/v1";
                     api_key = "\${OPENAI_API_KEY}";
                 };
