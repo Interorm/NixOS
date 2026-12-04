@@ -40,7 +40,7 @@ in {
                 device = 0;
                 arguements = {
                     override-tensor = "per_layer_token_embd=CPU";
-                    n-cpu-moe = 36;
+                    n-cpu-moe = 38;
 
                     load-mode = "mmap";
                     lazy-mode = "on";
@@ -51,7 +51,7 @@ in {
 
                     flash-attn = "on";                     
                     cache-type-k = "q8_0";
-                    cache-type-v = "q8_0";
+                    cache-type-v = "q4_0";
 
                     spec-type = "draft-mtp";                
                     spec-draft-n-max = 2;                 
