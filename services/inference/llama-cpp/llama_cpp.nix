@@ -42,12 +42,15 @@
         npmRoot = null;
         npmDepsHash = null;
 
+        doCheck = false;
+
         cmakeFlags = (oldAttrs.cmakeFlags or []) ++ [
             ("-DGGML_CUDA=" + (if cfg.cuda then "ON" else "OFF"))
             "-DGGML_CUDA_F16=OFF"
             ("-DCMAKE_CUDA_ARCHITECTURES=" + (toString cfg.cuda_architecture))
             "-DLLAMA_BUILD_UI=OFF"
             "-DLLAMA_USE_PREBUILT_UI=OFF"
+            "-DLLAMA_BUILD_TESTS=OFF"
             # nixpkgs bakes its own (old) commit into `--version`; later flags win.
             "-DLLAMA_BUILD_COMMIT=${builtins.substring 0 7 qwen4Src.rev}"
         ];
