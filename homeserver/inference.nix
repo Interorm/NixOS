@@ -47,7 +47,7 @@ in {
                     no-mmproj-offload = true;               # vision encoder on CPU: keeps ~1 GB VRAM
 
                     threads = 4;
-                    threads-batches = 8;
+                    threads-batch = 8;
 
                     flash-attn = "on";                     
                     cache-type-k = "q8_0";
