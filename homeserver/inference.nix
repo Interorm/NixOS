@@ -40,6 +40,8 @@ in {
                 device = 0;
                 arguements = {
                     override-tensor = "per_layer_token_embd=CPU";
+                    n-cpu-moe = 32;
+                    
                     load-mode = "mmap";
                     lazy-mode = "on";
                     no-mmproj-offload = true;               # vision encoder on CPU: keeps ~1 GB VRAM
