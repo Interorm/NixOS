@@ -38,6 +38,10 @@
             (oldAttrs.nativeBuildInputs or []);
         preConfigure = "";
 
+        npmDeps = null;
+        npmRoot = null;
+        npmDepsHash = null;
+
         cmakeFlags = (oldAttrs.cmakeFlags or []) ++ [
             ("-DGGML_CUDA=" + (if cfg.cuda then "ON" else "OFF"))
             "-DGGML_CUDA_F16=OFF"
