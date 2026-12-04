@@ -27,30 +27,53 @@ in {
 
         instances = {
 
-            Gemma4-E4B = {
+            # Qwen4-35B-A3B on the GTX 1080 Ti (11 GB, device 0 -- CUDA's default
+            # fastest-first order).  Budget: ~11 GB VRAM + up to 16 GB RAM.
+            #   weights  UD-IQ4_XS shard 1 = 20.5 GB: attention/delta-net/shared experts + the
+            #            first layers' experts on the GPU, the rest of the experts mmap'ed in RAM
+            #            (n-cpu-moe layers x ~0.43 GB).
+            #   engram   the 20B-parameter n-gram table is NOT loaded: it stays on the SSD
+            #            (override-tensor ...=CPU + load-mode mmap + lazy-mode on reads only the
+            #            rows a token needs).  IQ4_NL is the table the quant ships with; swap the
+            #            `ple` file for Q5_1/Q8_0/BF16 from the repo's engram/ folder if wanted.
+            #   KV       only 10 of 40 layers are attention, 2 KV heads x 256: ~11 KB/token at
+            #            q8_0 -> ~2.9 GB for 262144 tokens, shared across slots (kv-unified).
+            "Qwen4-35B-A3B" = {
                 port = 8070;
 
                 model = {
-                    repo = "unsloth/gemma-4-E4B-it-qat-GGUF";
-                    file = "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf";
-                    mtp = "mtp-gemma-4-E4B-it.gguf";
+                    repo = "unsloth/Qwen4-35B-A3B-GGUF";
+                    shards = [ "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf" ];
+                    ple = "engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file";
                     mmproj = "mmproj-F16.gguf";
                 };
 
                 device = 0;
                 arguements = {
                     n-gpu-layers = "999";
-                    flash-attn = "off";
+                    n-cpu-moe = 32;                         # tune: lower = more experts on the GPU
+                    override-tensor = "per_layer_token_embd=CPU";
+                    load-mode = "mmap";
+                    lazy-mode = "on";
+                    no-mmproj-offload = true;               # vision encoder on CPU: keeps ~1 GB VRAM
 
-                    spec-type = "draft-mtp";
-                    spec-draft-n-max = 4;
-
-                    parallel = 4;
-                    kv-unified = true;
-
-                    ctx-size = 100000;
-                    ctx-checkpoints = 4;
+                    flash-attn = "on";                      # needed for a quantised V cache
                     cache-type-k = "q8_0";
+                    cache-type-v = "q8_0";
+
+                    spec-type = "draft-mtp";                # MTP head is inside every Qwen4 GGUF
+                    spec-draft-n-max = 2;                   # upstream's recommended depth
+
+                    parallel = 2;
+                    kv-unified = true;
+                    ctx-size = 262144;
+                    ctx-checkpoints = 4;
+
+                    # Thinking-mode sampling from the model card.
+                    temp = "1.0";
+                    top-p = "0.95";
+                    top-k = 20;
+                    min-p = "0.0";
                 };
             };
 

@@ -23,6 +23,16 @@
         # With --local-dir, hf reproduces the repo's internal layout, so a repo
         # path like "gguf/model-q4.gguf" lands at "$staging/gguf/model-q4.gguf".
         src     = if model.file == null then staging else "${staging}/${model.file}";
+        multi   = model.files != [];
+        # Multi-file models (sharded GGUFs, a weights file plus its n-gram
+        # table, ...) end up FLATTENED into one directory under their original
+        # basenames.  Engines find sibling shards by filename
+        # ("-00001-of-00002.gguf" -> "-00002-of-00002.gguf"), so the basename
+        # must survive and all pieces must sit side by side.
+        collected = "${staging}.collected";
+        fetchArgs =
+            if multi then lib.concatMapStringsSep " " lib.escapeShellArg model.files
+            else lib.optionalString (model.file != null) (lib.escapeShellArg model.file);
     in {
         description = "Fetch ${model.repo}"
             + lib.optionalString (model.file != null) " :: ${model.file}";
@@ -64,7 +74,7 @@
 
             hf download \
                 ${lib.escapeShellArg model.repo} \
-                ${lib.optionalString (model.file != null) (lib.escapeShellArg model.file)} \
+                ${fetchArgs} \
                 ${lib.concatMapStringsSep " " (p: "--include ${lib.escapeShellArg p}") model.include} \
                 --revision ${lib.escapeShellArg model.revision} \
                 --local-dir ${lib.escapeShellArg staging}
@@ -72,7 +82,19 @@
             # rename(2) within one filesystem is atomic, so `target` either does
             # not exist or is a complete file.  That is exactly the invariant
             # ConditionPathExists on the *server* units relies on.
-            mv -fT ${lib.escapeShellArg src} ${lib.escapeShellArg target}
+            ${if multi then ''
+                # Collect every file into one directory, then promote the
+                # directory.  Same invariant as the single-file case:
+                # `target` either does not exist or holds the complete set.
+                rm -rf ${lib.escapeShellArg collected}
+                mkdir -p ${lib.escapeShellArg collected}
+                ${lib.concatMapStringsSep "\n" (f:
+                    "mv -n ${lib.escapeShellArg "${staging}/${f}"} ${lib.escapeShellArg "${collected}/${baseNameOf f}"}"
+                ) model.files}
+                mv -fT ${lib.escapeShellArg collected} ${lib.escapeShellArg target}
+            '' else ''
+                mv -fT ${lib.escapeShellArg src} ${lib.escapeShellArg target}
+            ''}
 
             rm -rf ${lib.escapeShellArg staging}
         '';
@@ -97,7 +119,7 @@ in {
             example = "/etc/hf-token.env";
             description = ''
                 Path to a systemd EnvironmentFile containing `HF_TOKEN=hf_...`,
-                for gated repos (Llama, Gemma, ...).  Must NOT live in the repo
+                for gated repos (Llama, ...).  Must NOT live in the repo
                 -- it is a secret, and anything in the flake ends up
                 world-readable in /nix/store.  Create it out of band with
                 mode 0400 root:root, or hand it over via sops-nix/agenix later.
@@ -129,6 +151,24 @@ in {
                         description = ''
                             Single file to fetch, as named *inside the repo*.
                             null fetches the whole repo into a directory.
+                        '';
+                    };
+
+                    files = lib.mkOption {
+                        type = lib.types.listOf lib.types.str;
+                        default = [];
+                        example = [
+                            "UD-IQ4_XS/model-UD-IQ4_XS-00001-of-00002.gguf"
+                            "UD-IQ4_XS/model-UD-IQ4_XS-00002-of-00002.gguf"
+                        ];
+                        description = ''
+                            Several files of one repo (shards, side tables), as
+                            named *inside the repo*.  They are fetched in one
+                            go and stored flattened, under their original
+                            basenames, in the DIRECTORY `target` -- so
+                            "-0000N-of-0000M" siblings stay discoverable.  Per
+                            file paths are in `filePaths.<name>`.  Mutually
+                            exclusive with `file`.
                         '';
                     };
 
@@ -166,6 +206,16 @@ in {
             }));
         };
 
+        filePaths = lib.mkOption {
+            type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+            readOnly = true;
+            description = ''
+                Read-only map from model name to the absolute on-disk paths of
+                its `files`, in the order they were declared (so index 0 is
+                the shard-1 anchor).  Empty for single-file/whole-repo models.
+            '';
+        };
+
         paths = lib.mkOption {
             type = lib.types.attrsOf lib.types.str;
             readOnly = true;
@@ -184,6 +234,20 @@ in {
 
     config = {
         services.huggingface-models.paths = lib.mapAttrs modelPath cfg.models;
+        services.huggingface-models.filePaths = lib.mapAttrs (name: model:
+            map (f: "${modelPath name model}/${baseNameOf f}") model.files
+        ) cfg.models;
+
+        assertions = lib.concatLists (lib.mapAttrsToList (name: model: [
+            {
+                assertion = !(model.files != [] && model.file != null);
+                message = "services.huggingface-models.models.${name}: set either `file` or `files`, not both.";
+            }
+            {
+                assertion = let b = map baseNameOf model.files; in b == lib.unique b;
+                message = "services.huggingface-models.models.${name}: `files` must have unique basenames (they are stored flattened in one directory).";
+            }
+        ]) cfg.models);
 
         systemd.tmpfiles.rules = [
             "d ${cfg.directory}          0755 root root - -"

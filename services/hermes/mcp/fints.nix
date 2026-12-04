@@ -8,7 +8,7 @@ in {
     env = {
         FINTS_ENROLL_CMD = "fints-enroll";
 
-        FINANCE_LABEL_MODEL = "Gemma4-E4B";
+        FINANCE_LABEL_MODEL = "Qwen4-35B-A3B";
         HERMES_GATEWAY = "http://127.0.0.1:8080/v1";
 
         FINTS_BLZ = "\${FINTS_BLZ}";

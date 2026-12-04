@@ -54,7 +54,7 @@ in {
         shareGpuWith = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
             default = null;
-            example = "Gemma4-E4B";
+            example = "Qwen4-35B-A3B";
             description = ''
                 Name of a services.llama-cpp instance that owns the same GPU.
                 TRELLIS.2 then runs on that instance's device, starting it

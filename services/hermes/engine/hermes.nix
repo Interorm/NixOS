@@ -186,7 +186,7 @@
                 example = lib.literalExpression ''
                     {
                       skills.external_dirs = [ "/home/karl/.agents/skills" ];
-                      cron.model = "Gemma4-E4B";
+                      cron.model = "Qwen4-35B-A3B";
                     }
                 '';
                 description = "Additional config";
@@ -620,7 +620,7 @@ in {
 
         modelBaseUrl = lib.mkOption {
             type = lib.types.str;
-            # Use unified gateway if active, else use model running on 8070 (Gemma)
+            # Use unified gateway if active, else use model running on 8070 (Qwen4-35B-A3B)
             default =
                 if options.services ? model-gateway
                 then "http://127.0.0.1:${toString config.services.model-gateway.port}/v1"
