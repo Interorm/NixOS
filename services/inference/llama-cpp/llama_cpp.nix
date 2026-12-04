@@ -42,6 +42,11 @@
         npmRoot = null;
         npmDepsHash = null;
 
+        # Master's ggml-cuda.cu includes <nvml.h> (the library itself is dlopen'ed at runtime
+        # via ggml-backend-dl.h, so only the header is needed -- no link flag, no stub lib).
+        # nixpkgs' 1.1.0 recipe predates that.  The header lives in the `include` output.
+        buildInputs = (oldAttrs.buildInputs or []) ++ [ cudaPackages.cuda_nvml_dev.include ];
+
         cmakeFlags = (oldAttrs.cmakeFlags or []) ++ [
             ("-DGGML_CUDA=" + (if cfg.cuda then "ON" else "OFF"))
             "-DGGML_CUDA_F16=OFF"
