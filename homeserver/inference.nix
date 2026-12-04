@@ -46,12 +46,15 @@ in {
                     lazy-mode = "on";
                     no-mmproj-offload = true;               # vision encoder on CPU: keeps ~1 GB VRAM
 
-                    flash-attn = "on";                      # needed for a quantised V cache
+                    threads = 4;
+                    threads-batches = 8;
+
+                    flash-attn = "on";                     
                     cache-type-k = "q8_0";
                     cache-type-v = "q8_0";
 
-                    spec-type = "draft-mtp";                # MTP head is inside every Qwen4 GGUF
-                    spec-draft-n-max = 2;                   # upstream's recommended depth
+                    spec-type = "draft-mtp";                
+                    spec-draft-n-max = 2;                 
 
                     parallel = 2;
                     kv-unified = true;
