@@ -27,18 +27,7 @@ in {
 
         instances = {
 
-            # Qwen4-35B-A3B on the GTX 1080 Ti (11 GB, device 0 -- CUDA's default
-            # fastest-first order).  Budget: ~11 GB VRAM + up to 16 GB RAM.
-            #   weights  UD-IQ4_XS shard 1 = 20.5 GB: attention/delta-net/shared experts + the
-            #            first layers' experts on the GPU, the rest of the experts mmap'ed in RAM
-            #            (n-cpu-moe layers x ~0.43 GB).
-            #   engram   the 20B-parameter n-gram table is NOT loaded: it stays on the SSD
-            #            (override-tensor ...=CPU + load-mode mmap + lazy-mode on reads only the
-            #            rows a token needs).  IQ4_NL is the table the quant ships with; swap the
-            #            `ple` file for Q5_1/Q8_0/BF16 from the repo's engram/ folder if wanted.
-            #   KV       only 10 of 40 layers are attention, 2 KV heads x 256: ~11 KB/token at
-            #            q8_0 -> ~2.9 GB for 262144 tokens, shared across slots (kv-unified).
-            "Qwen4-35B-A3B" = {
+                "Qwen4-35B-A3B" = {
                 port = 8070;
 
                 model = {
@@ -51,7 +40,6 @@ in {
                 device = 0;
                 arguements = {
                     n-gpu-layers = "999";
-                    n-cpu-moe = 32;                         # tune: lower = more experts on the GPU
                     override-tensor = "per_layer_token_embd=CPU";
                     load-mode = "mmap";
                     lazy-mode = "on";
