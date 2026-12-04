@@ -46,7 +46,9 @@
         path = [ hfCli pkgs.coreutils ];
         environment = {
             HF_HOME = "${cfg.directory}/.cache";
-            HF_XET_HIGH_PERFORMANCE="1";
+            #HF_XET_HIGH_PERFORMANCE="1";
+            HF_HUB_DISABLE_XET="1";
+            HF_HUB_ENABLE_HF_TRANSFER="1";
             HF_HUB_DISABLE_TELEMETRY = "1";
         };
 
