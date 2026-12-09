@@ -13,6 +13,7 @@ in {
         ../services/inference/model-gateway
         ../services/inference/proxy 
         ../services/inference/trellis2
+        ../modules/development/lean-math
     ];
 
     age.secrets = lib.optionalAttrs hasHfToken {
