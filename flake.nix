@@ -2,19 +2,25 @@
 description = "Interorm's NixOS configuration";
 
 inputs = {
-nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-home-manager = {
-    url = "github:nix-community/home-manager";
-    inputs.nixpkgs.follows = "nixpkgs";
-};
+    home-manager = {
+        url = "github:nix-community/home-manager";
+        inputs.nixpkgs.follows = "nixpkgs";
+    };
 
-hermes-agent.url = "github:NousResearch/hermes-agent";
+    hermes-agent.url = "github:NousResearch/hermes-agent";
 
-agenix = {
-    url = "github:ryantm/agenix";
-    inputs.nixpkgs.follows = "nixpkgs";
-};
+    nixos-wsl = {
+        url = "github:nix-community/NixOS-WSL/main";
+        inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+
+    agenix = {
+        url = "github:ryantm/agenix";
+        inputs.nixpkgs.follows = "nixpkgs";
+    };
 };
 
 outputs = { self, nixpkgs, home-manager, ... }@inputs:
@@ -75,6 +81,7 @@ in
 
             modules = [
                 ./wsl
+                inputs.nixos-wsl.nixosModules.default
 
                 inputs.agenix.nixosModules.default
             ];

@@ -10,6 +10,8 @@
     };
     programs.nix-ld.enable = true;
 
+    hardware.nvidia-container-toolkit.enable = lib.mkForce false;
+
 
     imports = [
         ../modules/development
