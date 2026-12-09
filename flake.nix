@@ -25,20 +25,19 @@ inputs = {
 
 outputs = { self, nixpkgs, home-manager, ... }@inputs:
 let
-    system = "x86_64-linux";
-
-
     pkgs = import nixpkgs {
-    inherit system;
-    config.allowUnfree = true;
+        system = "x86_64-linux";
+        config.allowUnfree = true;
     };
-
-    pythonEnvs = import ./modules/python-envs/env_ML.nix { inherit pkgs; };
+    pkgs_aarch = import nixpkgs {
+        system = "aarch64-linux";
+        config.allowUnfree = true;
+    };
 in
 {
     nixosConfigurations = {
         workstation = nixpkgs.lib.nixosSystem {
-            inherit system;
+            system = "x86_64-linux";
             specialArgs = { inherit inputs; };
 
             modules = [
@@ -57,7 +56,7 @@ in
         };
 
         homeserver = nixpkgs.lib.nixosSystem {
-            inherit system;
+            system = "x86_64-linux";
             specialArgs = { inherit inputs; };
 
             modules = [
@@ -76,7 +75,7 @@ in
         };
 
         wsl = nixpkgs.lib.nixosSystem {
-            inherit system;
+            system = "aarch64-linux";
             specialArgs = { inherit inputs; };
 
             modules = [
