@@ -37,4 +37,4 @@ let
     "hf-token.age".publicKeys = [ admin homeserver workstation wsl ];
   };
 in
-hermesSecrets // machineSecrets
+hermesSecrets // secrets
