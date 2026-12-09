@@ -4,8 +4,8 @@
 }:  {
     nixpkgs.config.allowUnfree = true;
 
-    environment.systemPackages = with pkgs; [
-        git git-lfs
-    ];
-
+    programs.git = {
+        enable = true;
+        lfs.enable = true;
+    };
 }

@@ -1,80 +1,84 @@
 {
-  description = "Interorm's NixOS configuration";
+description = "Interorm's NixOS configuration";
 
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+inputs = {
+nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-    home-manager = {
-      url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
+home-manager = {
+    url = "github:nix-community/home-manager";
+    inputs.nixpkgs.follows = "nixpkgs";
+};
+
+hermes-agent.url = "github:NousResearch/hermes-agent";
+
+agenix = {
+    url = "github:ryantm/agenix";
+    inputs.nixpkgs.follows = "nixpkgs";
+};
+};
+
+outputs = { self, nixpkgs, home-manager, ... }@inputs:
+let
+    system = "x86_64-linux";
+
+
+    pkgs = import nixpkgs {
+    inherit system;
+    config.allowUnfree = true;
     };
 
-    hermes-agent.url = "github:NousResearch/hermes-agent";
+    pythonEnvs = import ./modules/python-envs/env_ML.nix { inherit pkgs; };
+in
+{
+    nixosConfigurations = {
+        workstation = nixpkgs.lib.nixosSystem {
+            inherit system;
+            specialArgs = { inherit inputs; };
 
-    agenix = {
-      url = "github:ryantm/agenix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-  };
+            modules = [
+                ./workstation
 
-  outputs = { self, nixpkgs, home-manager, ... }@inputs:
-    let
-      system = "x86_64-linux";
+                inputs.agenix.nixosModules.default
 
-
-      pkgs = import nixpkgs {
-        inherit system;
-        config.allowUnfree = true;
-      };
-
-      pythonEnvs = import ./modules/python-envs/env_ML.nix { inherit pkgs; };
-    in
-    {
-      nixosConfigurations = {
-        Karls-PC = nixpkgs.lib.nixosSystem {
-          inherit system;
-          specialArgs = { inherit inputs; };
-
-          modules = [
-            ./workstation
-
-            inputs.agenix.nixosModules.default
-
-            home-manager.nixosModules.home-manager
-            {
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.extraSpecialArgs = { inherit inputs; };
-              # Without this, the first switch aborts if ~/.config/git/config
-              # already exists.  With it, the old file is moved aside.
-              home-manager.backupFileExtension = "hm-bak";
-            }
-          ];
+                home-manager.nixosModules.home-manager
+                {
+                    home-manager.useGlobalPkgs = true;
+                    home-manager.useUserPackages = true;
+                    home-manager.extraSpecialArgs = { inherit inputs; };
+                    home-manager.backupFileExtension = "hm-bak";
+                }
+            ];
         };
 
         homeserver = nixpkgs.lib.nixosSystem {
-          inherit system;
-          specialArgs = { inherit inputs; };
+            inherit system;
+            specialArgs = { inherit inputs; };
 
-          modules = [
-            ./homeserver
+            modules = [
+                ./homeserver
 
-            inputs.agenix.nixosModules.default
+                inputs.agenix.nixosModules.default
 
-            home-manager.nixosModules.home-manager
-            {
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.extraSpecialArgs = { inherit inputs; };
-              home-manager.backupFileExtension = "hm-bak";
-            }
-          ];
+                home-manager.nixosModules.home-manager
+                {
+                    home-manager.useGlobalPkgs = true;
+                    home-manager.useUserPackages = true;
+                    home-manager.extraSpecialArgs = { inherit inputs; };
+                    home-manager.backupFileExtension = "hm-bak";
+                }
+            ];
         };
-      };
 
-      # `nix build .#env-ml` -- also what per-project flakes extend.
-      packages.${system} = {
-        env-ml               = pythonEnvs.base;
-      };
+        wsl = nixpkgs.lib.nixosSystem {
+            inherit system;
+            specialArgs = { inherit inputs; };
+
+            modules = [
+                ./wsl
+
+                inputs.agenix.nixosModules.default
+            ];
+        };
     };
+};
 }
