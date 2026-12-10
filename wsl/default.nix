@@ -16,6 +16,7 @@
     imports = [
         ../modules/development
         ../modules/development/claude-code.nix
+        ../modules/development/latex.nix
     ];
 
     environment.systemPackages = [ inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default ];

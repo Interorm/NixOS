@@ -14,6 +14,9 @@
         ./users/users.nix
 
         ../modules/development/vscode.nix
+        ../modules/development/claude-code.nix
+        ../modules/development/latex.nix
+
         ../modules/development/remote-desktop.nix
         ../services/tailscale.nix
 
