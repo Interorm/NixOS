@@ -12,8 +12,10 @@ in {
         ../services/inference/llama-cpp 
         ../services/inference/model-gateway
         ../services/inference/proxy 
+        
         ../services/inference/trellis2
-        ../modules/development/lean-math
+
+        ../modules/development/lean-math.nix
     ];
 
     age.secrets = lib.optionalAttrs hasHfToken {
