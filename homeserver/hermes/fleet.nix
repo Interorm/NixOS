@@ -1,6 +1,6 @@
 {
-    pkgs, config, lib,
-    ...
+    pkgs, config, lib, inputs,
+    ... 
 }: let
 
     enable_docling = true;
@@ -8,6 +8,17 @@
 
     stt = "deepdml/faster-whisper-large-v3-turbo-ct2";
     tts = "speaches-ai/Kokoro-82M-v1.0-ONNX";
+
+    # The host sets `nixpkgs.config.cudaSupport = true` (modules/nvidia/cuda.nix),
+    # so every package in the system's set is built against the CUDA stdenv.  For
+    # Blender that means a from-source build, and nixpkgs' cudaArches start at
+    # sm_75 -- this box's cards are Pascal (sm_61), so those kernels would not
+    # even load.  A default-config instance gets the prebuilt CPU build instead:
+    # nothing compiles, Cycles/EEVEE render on the CPU.
+    pkgsPlain = import inputs.nixpkgs {
+        system = pkgs.stdenv.hostPlatform.system;
+        config.allowUnfree = true;
+    };
 
 in {
 
@@ -43,7 +54,13 @@ in {
         dashboard.host = "0.0.0.0";
 
         dependencyGroups = [ "anthropic" ];
-        extraPackages = [ ];
+        # Fleet-wide, so every agent and every sub-profile inherits it from the
+        # unit PATH; one shared store closure for all of them.
+        extraPackages = [
+            # 3D modelling/rendering from an agent's terminal:
+            #   blender --background --python build.py
+            pkgsPlain.blender
+        ];
         
         tools = {
             docling.enable = enable_docling;
