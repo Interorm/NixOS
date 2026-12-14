@@ -234,7 +234,9 @@
             enable = true;
             gateway.enable = true;
 
-            environmentFiles = [ agent.environmentFile ];
+            # Secrets are NOT copied into ~/.hermes/.env (see the EnvironmentFile
+            # below); the .env keeps only the non-secret `environment` values.
+            environmentFiles = [ ];
             environment = lib.optionalAttrs agent.messaging.whatsapp {
                 WHATSAPP_ENABLED = "true";
                 WHATSAPP_MODE = "bot";
@@ -311,18 +313,24 @@
             };
         };
 
-        # Each declared sub-profile needs its OWN .env.  
-        home.activation.hermesProfileEnv = lib.hm.dag.entryAfter [ "hermesAgentSetup" ] ''
-            filtered=$(${pkgs.coreutils}/bin/mktemp)
-            ${pkgs.gnugrep}/bin/grep -v -E '^(${messagingEnvPrefixes})_' \
-                ${lib.escapeShellArg agent.environmentFile} > "$filtered" || [ $? -eq 1 ]
-            ${lib.concatMapStringsSep "\n" (pname: ''
-                $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -D -m 0600 "$filtered" \
-                    ${lib.escapeShellArg "/home/${name}/.hermes/profiles/${pname}/.env"}
-            '') (lib.attrNames agent.profiles)}
-            ${pkgs.coreutils}/bin/rm -f "$filtered"
-        '';
-        
+        # Secrets reach the processes as a systemd EnvironmentFile instead of a
+        # copy in ~/.hermes/.env.  The module's .env is re-rendered only when
+        # this home-manager generation changes, and a rotated secret changes
+        # nothing in the generation -- so the copy would go stale and, because
+        # Hermes loads .env with override=True, shadow the live value forever.
+        # systemd re-reads the EnvironmentFile on every service start; the
+        # agenix activation rewrites /run/agenix/<secret> on every switch.
+        systemd.user.services.hermes-agent.Service.EnvironmentFile = [ agent.environmentFile ];
+        systemd.user.services.hermes-backend = lib.mkIf agent.dashboard.enable {
+            Service.EnvironmentFile = [ agent.environmentFile ];
+        };
+
+        # Each declared sub-profile needs its OWN .env: Hermes' multiplex
+        # gateway resolves routed-profile credentials from the profile home's
+        # .env (agent/secret_scope.py, fail-closed) and deliberately does not
+        # read them from the process env.  Installed by hermesProfileEnv in the
+        # system activation below, which runs on every switch.
+
         # Create agent profiles via standard command
         home.activation.hermesProfileCreate =
             lib.mkIf (agent.profiles != {})
@@ -824,6 +832,31 @@ in {
         systemd.tmpfiles.rules = [
             "d ${cfg.secretsDir} 0755 root root - -"
         ];
+
+        # Each declared sub-profile needs its own .env: Hermes' multiplex
+        # gateway resolves routed-profile credentials from the profile home's
+        # .env (agent/secret_scope.py, fail-closed).  Rendered here, in the
+        # SYSTEM activation, not in home-manager's: home-manager activation only
+        # re-runs when its generation changes, so a secret-only rotation would
+        # leave those copies stale.  This runs on every switch, after
+        # agenixInstall has rewritten the decrypted file.  Profiles that do not
+        # exist yet are skipped -- `hermes profile create` owns creating them.
+        system.activationScripts = lib.mapAttrs' (name: agent:
+            lib.nameValuePair "hermesProfileEnv-${name}" {
+                deps = [ "agenixInstall" ];
+                text = ''
+                    for _profile in ${lib.escapeShellArgs (lib.attrNames agent.profiles)}; do
+                        profileDir=${lib.escapeShellArg "/home/${name}/.hermes/profiles"}/"$_profile"
+                        [ -d "$profileDir" ] || continue
+                        filtered=$(${pkgs.coreutils}/bin/mktemp)
+                        ${pkgs.gnugrep}/bin/grep -v -E '^(${messagingEnvPrefixes})_' \
+                            ${lib.escapeShellArg agent.environmentFile} > "$filtered" || [ $? -eq 1 ]
+                        ${pkgs.coreutils}/bin/install -D -m 0600 -o ${name} -g ${name} \
+                            "$filtered" "$profileDir/.env"
+                        ${pkgs.coreutils}/bin/rm -f "$filtered"
+                    done
+                '';
+            }) (lib.filterAttrs (_: agent: agent.profiles != { }) cfg.agents);
 
         users.groups = lib.mapAttrs (_: _: {}) cfg.agents;
 
