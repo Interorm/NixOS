@@ -1,5 +1,5 @@
 {
-    pkgs, config, lib,
+    pkgs, config, lib, inputs,
     ...
 }: let
 
@@ -9,6 +9,10 @@
     stt = "deepdml/faster-whisper-large-v3-turbo-ct2";
     tts = "speaches-ai/Kokoro-82M-v1.0-ONNX";
 
+    pkgs_noCuda = import inputs.nixpkgs {
+        system = pkgs.stdenv.hostPlatform.system;
+        config.cudaSupport = false; 
+    };
 in {
 
     services.docling = {
@@ -43,7 +47,13 @@ in {
         dashboard.host = "0.0.0.0";
 
         dependencyGroups = [ "anthropic" ];
-        extraPackages = [ ];
+        extraPackages = [ 
+            pkgs.uv
+            pkgs.nodejs
+            pkgs.ripgrep
+            
+            pkgs_noCuda.blender
+        ];
         
         tools = {
             docling.enable = enable_docling;

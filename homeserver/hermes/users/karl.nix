@@ -1,11 +1,8 @@
 {
-    pkgs, config, lib, 
+    pkgs, config, lib, inputs,
     ... 
 }: let
     inherit (import ../../../services/hermes/lib.nix { inherit pkgs config lib; }) mcp profiles;
-
-    # The same derivation hermes/mcp/fints.nix runs as the MCP server, so the server and the enrolment CLI can never come from different sources. On the agent's PATH for `fints-enroll`: the one-time (and ~180-day) interactive pushTAN approval, which is a human act and therefore not something the MCP server can do for itself.
-    fints = import ../../../services/hermes/mcp/fints/package.nix { inherit pkgs; };
 in {
 
     services.lean-math = {
@@ -26,12 +23,7 @@ in {
         ];
         apiServerPort = 9190;
 
-        extraPackages = with pkgs; [
-            elan
-            uv
-            nodejs
-            ripgrep
-        ] ++ [ fints ];
+        extraPackages = with pkgs; [ elan ];
 
         messaging.whatsapp = true;
 

@@ -16,12 +16,7 @@ in {
         sshKeys = [
             "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOH8RZAPIW6QtCf47hpdpLhPVd30PtbktPPSQJ6JooPd jonbrod@laptop"
         ];
-        extraPackages = with pkgs; [
-            elan
-            uv
-            nodejs
-            ripgrep
-        ];
+        extraPackages = with pkgs; [ elan ];
 
         mcpServers = {
             inherit (mcp) github nixos context7 deepwiki;
