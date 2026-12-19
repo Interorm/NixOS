@@ -1,0 +1,7 @@
+{
+    ...
+}: {
+    imports = [
+        ./pi-hole.nix
+    ];
+}

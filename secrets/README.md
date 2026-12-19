@@ -38,6 +38,7 @@ agent. Adding an agent there automatically creates a rule for
 | `hermes-joni.age` | joni + homeserver | derived from `agents.joni.sshKeys` |
 | `tailscale-authkey.age` | admin + homeserver | declared in `secrets.nix` (belongs to no agent) |
 | `google-client.age` | admin + homeserver | declared in `secrets.nix` — one app credential for the whole fleet, see below |
+| `pihole-webpass.age` | admin + homeserver | declared in `secrets.nix` — Pi-hole web UI password, mounted at `/run/secrets/pihole-webpass` |
 
 `secrets.nix` is not a NixOS module — the agenix CLI plain-`import`s it
 (`RULES=./secrets.nix`). That is what lets it import the host profile with dummy
