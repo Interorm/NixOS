@@ -1,5 +1,5 @@
 {
-    pkgs, config, lib, inputs,
+    pkgs, config, lib,
     ... 
 }: let
     inherit (import ../../../services/hermes/lib.nix { inherit pkgs config lib; }) mcp profiles;
