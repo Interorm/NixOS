@@ -55,9 +55,8 @@
 
     services.pi-hole = {
         enable = true;
+        dataDir = "/mnt/pihole";
 
-        # FRITZ!Box (192.168.42.1) stays the DHCP server; Pi-hole gets
-        # forwarded the PTR lookups and fritz.box queries it cannot answer.
         revServers = [
             {
                 subnet = "192.168.42.0/24";

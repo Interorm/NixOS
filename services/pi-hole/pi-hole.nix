@@ -5,33 +5,21 @@
 }: let
     cfg = config.services.pi-hole;
 
-    # FTL environment variables override pihole.toml (see
-    # https://docs.pi-hole.net/docker/configuration/), which keeps the
-    # Nix options the single source of truth for these settings; anything
-    # not listed here stays editable in the web UI (stored in pihole.toml
-    # on the data volume).
+    # FTL environment variables override pihole.toml (see https://docs.pi-hole.net/docker/configuration/), making the NixOS config the single source of truth
     containerEnv = {
         # Derive from the host clock instead of a second timezone option.
         TZ = config.time.timeZone;
 
-        # The container sits behind Docker's bridge network; Pi-hole's default
-        # listening mode "LOCAL" only answers on the container's own addresses
-        # and never receives the published LAN queries.
+        # The container sits behind Docker's bridge network; Pi-hole's default listening mode "LOCAL" only answers on the container's own addresses and never receives the published LAN queries.
         FTLCONF_dns_listeningMode = "ALL";
-
         # Semicolon-delimited array syntax required by FTL.
         FTLCONF_dns_upstreams = lib.concatStringsSep ";" cfg.upstreamDns;
     } // lib.optionalAttrs (cfg.revServers != []) {
-        # Conditional forwarding: "true,<CIDR>,<target>,<domain>".
-        # Only PTR lookups for the subnet and the local domain reach the
-        # router, so client hostnames appear instead of IPs in the dashboard.
+        # Conditional forwarding: "true,<CIDR>,<target>,<domain>". Only PTR lookups for the subnet and the local domain reach the router, so client hostnames appear instead of IPs in the dashboard.
         FTLCONF_dns_revServers = lib.concatStringsSep ";" (
             map (r: "true,${r.subnet},${r.router},${r.domain}") cfg.revServers
         );
     } // lib.optionalAttrs (cfg.passwordFile != null) {
-        # The image reads /run/secrets/$WEBPASSWORD_FILE itself and exports
-        # FTLCONF_webserver_api_password, so the password never lands in the
-        # container environment or /nix/store.
         WEBPASSWORD_FILE = "pihole-webpass";
     };
 
@@ -61,23 +49,25 @@ in {
             '';
         };
 
-        dnsPort = lib.mkOption {
-            type = lib.types.port;
-            default = 53;
-            description = ''
-                Host TCP/UDP port mapped to Pi-hole's DNS server.  Keep 53:
-                FRITZ!Box's "local DNS server" field only takes an address
-                and assumes port 53.
-            '';
-        };
+        port = {
+            dns = lib.mkOption {
+                type = lib.types.port;
+                default = 53;
+                description = ''
+                    Host TCP/UDP port mapped to Pi-hole's DNS server.  Keep 53:
+                    FRITZ!Box's "local DNS server" field only takes an address
+                    and assumes port 53.
+                '';
+            };
 
-        webPort = lib.mkOption {
-            type = lib.types.port;
-            default = 8081;
-            description = ''
-                Host port mapped to the Pi-hole web interface (container
-                port 80).  8080 is already taken by model-gateway.
-            '';
+            web = lib.mkOption {
+                type = lib.types.port;
+                default = 4000;
+                description = ''
+                    Host port mapped to the Pi-hole web interface (container
+                    port 80).  8080 is already taken by model-gateway.
+                '';
+            };
         };
 
         upstreamDns = lib.mkOption {
@@ -133,8 +123,6 @@ in {
 
     config = lib.mkIf cfg.enable {
         systemd.tmpfiles.rules = [
-            # The container entrypoint runs as root and chowns /etc/pihole to
-            # the in-container pihole user on every start, so root:root is fine.
             "d ${cfg.dataDir} 0755 root root - -"
         ];
 
@@ -142,9 +130,9 @@ in {
             image = "docker.io/pihole/pihole:${cfg.version}";
 
             ports = [
-                "${toString cfg.dnsPort}:53/tcp"
-                "${toString cfg.dnsPort}:53/udp"
-                "${toString cfg.webPort}:80/tcp"
+                "${toString cfg.port.dns}:53/tcp"
+                "${toString cfg.port.dns}:53/udp"
+                "${toString cfg.port.web}:80/tcp"
             ];
 
             environment = containerEnv;
@@ -156,8 +144,8 @@ in {
         };
 
         networking.firewall = {
-            allowedTCPPorts = [ cfg.dnsPort cfg.webPort ];
-            allowedUDPPorts = [ cfg.dnsPort ];
+            allowedTCPPorts = [ cfg.port.dns cfg.port.web ];
+            allowedUDPPorts = [ cfg.port.dns ];
         };
     };
 }
