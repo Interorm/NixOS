@@ -9,7 +9,7 @@
             enable = true;
             allowPing = true;
             
-            allowedTCPPorts = [ 22 ];
+            allowedTCPPorts = [ 22 8765 ];   # 8765 = CNA dashboard (cna-engine ui/serve.py)
             # allowedUDPPorts = [ ... ];
         };
     };
