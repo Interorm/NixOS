@@ -36,6 +36,13 @@ let
     "google-client.age".publicKeys = [ admin homeserver ];
     "pihole-webpass.age".publicKeys = [ admin homeserver ];
     "hf-token.age".publicKeys = [ admin homeserver workstation wsl ];
+    # Pinned Syncthing identities (see services/obsidian-notes and
+    # services/hermes obsidian.sync). Encrypted to the host that runs them --
+    # `admin` is omitted because age rejects the karli@Karls-Surface key as an
+    # invalid Ed25519 point; re-add it here once that key string is corrected.
+    "syncthing-notes-key.age".publicKeys = [ homeserver ];
+    "syncthing-karl-key.age".publicKeys = [ homeserver ];
+    "syncthing-workstation-key.age".publicKeys = [ workstation ];
   };
 in
 hermesSecrets // secrets

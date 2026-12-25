@@ -19,6 +19,13 @@
     agentNames = lib.attrNames config.services.hermes-agents.agents;
     hermesDirs = map (n: "/home/${n}/.hermes") agentNames;
 
+    # Per-agent Obsidian vaults (e.g. the assistant's memory), derived from the
+    # same agents set: an agent with obsidian.enable gets its vault backed up.
+    obsidianVaults = lib.concatMap (
+        n: let agent = config.services.hermes-agents.agents.${n}; in
+        lib.optional agent.obsidian.enable "/home/${n}/${agent.obsidian.vault}"
+    ) agentNames;
+
     # SQLite databases (state.db, kanban.db) are written live by a running
     # agent.  Copying the .db file while a -wal exists yields a snapshot that
     # may not restore, so each one is checkpointed into a staging directory
@@ -185,18 +192,27 @@ in {
         services.restic.backups = {
             crafty = mkJob "crafty" [ craftyDataDir ] { };
 
-            hermes = mkJob "hermes" (hermesDirs ++ [ stagingDir ]) {
+            hermes = mkJob "hermes" (hermesDirs ++ obsidianVaults ++ [ stagingDir ]) {
                 backupPrepareCommand = "${snapshotDbs}";
                 # Staging holds decrypted agent state; drop it once captured.
                 backupCleanupCommand = "${pkgs.coreutils}/bin/rm -rf ${stagingDir}";
             };
+        }
+        // lib.optionalAttrs config.services.obsidian-notes.enable {
+            # Karl's personal notes vault (services/obsidian-notes).
+            obsidian-notes = mkJob "obsidian-notes" [ config.services.obsidian-notes.path ] { };
         };
 
         # Without this the unit happily creates /mnt/backup/restic on the root
         # SSD when the SATA disk is absent, and the "backup" silently lives on
         # the same disk it is meant to survive.
-        systemd.services.restic-backups-crafty.unitConfig.RequiresMountsFor = cfg.repository;
-        systemd.services.restic-backups-hermes.unitConfig.RequiresMountsFor = cfg.repository;
+        systemd.services = {
+            restic-backups-crafty.unitConfig.RequiresMountsFor = cfg.repository;
+            restic-backups-hermes.unitConfig.RequiresMountsFor = cfg.repository;
+        }
+        // lib.optionalAttrs config.services.obsidian-notes.enable {
+            restic-backups-obsidian-notes.unitConfig.RequiresMountsFor = cfg.repository;
+        };
 
         environment.systemPackages = [ pkgs.restic ];
     };

@@ -2,5 +2,5 @@
     pkgs,
     ...
 }: {
-    home.packages = with pkgs; [ kdePackages.kate ];
+    home.packages = with pkgs; [ kdePackages.kate obsidian ];
 }

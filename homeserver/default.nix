@@ -20,6 +20,9 @@
 
         # Pi-hole DNS
         ../services/pi-hole
+
+        # Karl's personal Obsidian vault (own Syncthing instance, tailnet only)
+        ../services/obsidian-notes
         
         # Hermes and AI
         ./hermes
@@ -65,6 +68,22 @@
         ];
 
         passwordFile = config.age.secrets."pihole-webpass".path;
+    };
+
+    services.obsidian-notes = {
+        enable = true;
+
+        # Paired peers of the notes folder. The workstation identity is pinned
+        # in workstation/users/karl/syncthing.nix (same device ID).
+        # Phone/tablet: pair once over the loopback GUI
+        # (ssh -L 8384:localhost:8384 homeserver@100.85.69.106) and record the
+        # ID here afterwards.
+        devices = {
+            karls-pc = {
+                id = "KX4TJC4-EPAOWZQ-3XTXZDP-QEYJFGX-QRQQ662-Y4NPH4H-SAPS2KS-EQYL6AJ";
+                addresses = [ "tcp://100.77.210.123:22000" ];
+            };
+        };
     };
 
     system.stateVersion = "26.05";
