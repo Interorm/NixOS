@@ -9,6 +9,7 @@
         cudaArchitectures = cfg.cuda_architecture;
     };
 
+    shardPath = name: i: lib.elemAt config.services.huggingface-models.filePaths.${name} (i - 1);
     unitBase = name: lib.replaceStrings ["/" " "] ["-" "-"] name;
     unitName = name: "strata-${unitBase name}";
     prepareName = name: "strata-prepare-${unitBase name}";
@@ -56,11 +57,11 @@
 
     engineArgs = name: m:
         [ "--pack" (packDir name)
-          "--native" config.services.huggingface-models.paths."${name}-shard1"
+          "--native" (shardPath name 1)
         ]
         ++ lib.optionals (m.model.pleIdx != null) [
             "--ple-gguf"
-            config.services.huggingface-models.paths."${name}-shard${toString m.model.pleIdx}"
+            (shardPath name m.model.pleIdx)
         ]
         ++ [ "--expert-profile" "${packages.strata-serve}/share/strata/data/${m.model.expertProfile}"
              "--expert-cache" "auto"
@@ -95,11 +96,9 @@
     prepareUnit = name: m: lib.nameValuePair (prepareName name) {
         description = "Prepare ${name} for the Strata engine (pack + draft layer)";
 
-        after = [ "network-online.target" ]
-            ++ map (i: "hf-model-${name}-shard${toString i}.service") (lib.range 1 (lib.length m.model.shards));
-        wants = [ "network-online.target" ]
-            ++ map (i: "hf-model-${name}-shard${toString i}.service") (lib.range 1 (lib.length m.model.shards));
-        requires = map (i: "hf-model-${name}-shard${toString i}.service") (lib.range 1 (lib.length m.model.shards));
+        after = [ "network-online.target" "hf-model-${name}.service" ];
+        wants = [ "network-online.target" "hf-model-${name}.service" ];
+        requires = [ "hf-model-${name}.service" ];
 
         path = [ packages.pythonEnv pkgs.coreutils ];
 
@@ -128,7 +127,7 @@
             if [ ! -f ${lib.escapeShellArg "${packDir name}/native_experts.txt"} ]; then
                 rm -rf ${lib.escapeShellArg "${packDir name}.staging"}
                 python "$tools/iq_pack.py" \
-                    --gguf ${lib.escapeShellArg config.services.huggingface-models.paths."${name}-shard1"} \
+                    --gguf ${lib.escapeShellArg (shardPath name 1)} \
                     --out ${lib.escapeShellArg "${packDir name}.staging"} \
                     ${lib.escapeShellArgs m.model.packArgs}
                 mv -fT ${lib.escapeShellArg "${packDir name}.staging"} ${lib.escapeShellArg (packDir name)}
@@ -370,16 +369,12 @@ in {
             strata.runConfigs = lib.mapAttrs runConfig cfg.instances;
             strata.engineArgv = lib.mapAttrs engineArgs cfg.instances;
 
-            huggingface-models.models = lib.mkMerge (lib.mapAttrsToList (name: m:
-                lib.listToAttrs (lib.imap0 (i: file:
-                    lib.nameValuePair "${name}-shard${toString (i+1)}" {
-                        repo = m.model.repo;
-                        revision = m.model.revision or "main";
-                        file = file;
-                        target = "${name}-${lib.last (lib.splitString "/" file)}";
-                    }
-                ) m.model.shards)
-            ) cfg.instances);
+            huggingface-models.models = lib.mapAttrs (name: m: {
+                repo = m.model.repo;
+                revision = m.model.revision;
+                files = m.model.shards;
+                target = name;
+            }) cfg.instances;
         } // lib.optionalAttrs ((options.services ? model-gateway) && cfg.modelGateway) {
             model-gateway.endpoints = lib.mkMerge
                 (lib.mapAttrsToList (name: m: {

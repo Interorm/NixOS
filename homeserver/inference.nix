@@ -21,7 +21,10 @@ in {
     age.secrets = lib.optionalAttrs hasHfToken {
         hf-token.file = ../secrets/hf-token.age;      # EnvironmentFile: HF_TOKEN=hf_...
     };
-    services.huggingface-models.tokenFile = lib.mkIf hasHfToken config.age.secrets.hf-token.path;
+    services.huggingface-models = {
+        tokenFile = lib.mkIf hasHfToken config.age.secrets.hf-token.path;
+        directory = "/mnt/hf/";
+    };
 
     services.llama-cpp = {
         cuda = true;
@@ -35,9 +38,11 @@ in {
 
                 model = {
                     repo = "unsloth/gemma-4-E4B-it-qat-GGUF";
-                    file = "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf";
-                    mtp = "mtp-gemma-4-E4B-it.gguf";
-                    mmproj = "mmproj-F16.gguf";
+                    files = [ "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf" ];
+                    auxillaries = {
+                        model-draft = "mtp-gemma-4-E4B-it.gguf";
+                        mmproj = "mmproj-F16.gguf";
+                    };
                 };
 
                 device = 0;
@@ -104,7 +109,7 @@ in {
 
                 model = {
                     repo = "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF";
-                    file = "qwen2.5-coder-7b-instruct-q4_k_m.gguf";
+                    files = [ "qwen2.5-coder-7b-instruct-q4_k_m.gguf" ];
                 };
 
                 device = 1;

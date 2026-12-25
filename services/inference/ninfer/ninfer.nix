@@ -11,6 +11,8 @@
         else [ "--${name}" (toString value) ]
     ) attrs);
 
+    modelPath = name: m: "${config.services.huggingface-models.paths.${name}}/${baseNameOf m.model.file}";
+
     unitName = name: "ninfer-${lib.replaceStrings ["/" " "] ["-" "-"] name}";
 
     defaultInstances = lib.attrNames (lib.filterAttrs (_: m: m.isDefault) cfg.instances);
@@ -171,7 +173,7 @@ in {
         environment.systemPackages = [ ninfer ninferctl ];
 
         services.huggingface-models.models = lib.mkMerge (lib.mapAttrsToList (name: m:
-            { ${name} = { repo = m.model.repo; file = m.model.file; target = "${name}.ninfer"; }; }
+            { ${name} = { repo = m.model.repo; files = [ m.model.file ]; target = "${name}.ninfer"; }; }
         ) cfg.instances);
 
         systemd.services = lib.mapAttrs' (name: m:
@@ -190,7 +192,7 @@ in {
 
                     ExecStart = lib.escapeShellArgs (
                         [ "${ninfer}/bin/ninfer-serve" ]
-                        ++ [ config.services.huggingface-models.paths.${name} ]
+                        ++ [ (modelPath name m) ]
                         ++ [ "--model-id" name ]
                         ++ [ "--host" m.host "--port" (toString m.port) ]
                         ++ (argPairs m.arguements)
