@@ -213,6 +213,7 @@
         googleDirs = lib.optional (gapi != null) "${gapi.skillsDir}";
         curated = skillDirs agent.skills;
         allSkillDirs = googleDirs ++ curated;
+        syncthingKeyFile = config.age.secrets."syncthing-${name}-key".path;
     in {
         imports = [ inputs.hermes-agent.homeManagerModules.default ];
 
@@ -228,6 +229,43 @@
             defaultSettings.app = agent.obsidian.settings;
             defaultSettings.corePlugins = agent.obsidian.corePlugins;
         } else { enable = false; };
+
+        # Optional: mirror the vault to Karl's devices (tailnet only). One
+        # Syncthing instance per agent, pinned identity, own ports so it never
+        # collides with the system-wide notes instance.
+        services.syncthing = lib.mkIf (agent.obsidian.enable && agent.obsidian.sync.enable) {
+            enable = true;
+            guiAddress = "127.0.0.1:${toString agent.obsidian.sync.port.gui}";
+            cert = toString (pkgs.writeText "syncthing-${name}-cert.pem" agent.obsidian.sync.cert);
+            key = syncthingKeyFile;
+            overrideDevices = false;
+            overrideFolders = true;
+            settings = {
+                options = {
+                    listenAddresses = [ "tcp://0.0.0.0:${toString agent.obsidian.sync.port.sync}" ];
+                    globalAnnounceEnabled = false;
+                    localAnnounceEnabled = false;
+                    relaysEnabled = false;
+                    natEnabled = false;
+                    urAccepted = -1;
+                };
+                inherit (agent.obsidian.sync) devices;
+                folders."hermes-${name}" = {
+                    id = "hermes-${name}";
+                    label = "Hermes Memory (${name})";
+                    path = "/home/${name}/${agent.obsidian.vault}";
+                    type = "sendreceive";
+                    versioning = {
+                        type = "staggered";
+                        params.maxAge = "90";
+                    };
+                    # .obsidian holds HM symlinks into /nix/store (app.json,
+                    # core-plugins.json): device-local config, never synced.
+                    ignorePatterns = [ ".obsidian/" ];
+                    devices = lib.attrNames agent.obsidian.sync.devices;
+                };
+            };
+        };
 
         programs.hermes-agent.enable = true;
         services.hermes-agent = {
@@ -598,6 +636,55 @@
                     default = [];
                     description = "List of named obsidian extensions avaible to NixOS";
                 };
+
+                sync = {
+                    enable = lib.mkOption {
+                        type = lib.types.bool;
+                        default = false;
+                        description = ''
+                            Also sync the agent's vault with Karl's devices through a
+                            per-agent Syncthing user service (HM). Tailnet-only; pair
+                            peers through the loopback GUI on `sync.port.gui`. The
+                            pinned identity comes from syncthing-<agent>-key.age +
+                            `sync.cert`.
+                        '';
+                    };
+
+                    cert = lib.mkOption {
+                        type = lib.types.str;
+                        default = "";
+                        description = ''
+                            PEM of the pinned Syncthing certificate matching
+                            syncthing-<agent>-key.age. Public (the device ID derives
+                            from it); keep both in sync.
+                        '';
+                    };
+
+                    devices = lib.mkOption {
+                        type = lib.types.attrsOf lib.types.attrs;
+                        default = { };
+                        description = ''
+                            Syncthing peers the vault folder is shared with (shape of
+                            services.syncthing.settings.devices). Re-posted on every
+                            activation; GUI-paired peers are kept (overrideDevices is
+                            off), so recording an ID here just makes it declarative.
+                        '';
+                    };
+
+                    port = {
+                        sync = lib.mkOption {
+                            type = lib.types.port;
+                            default = 22001;
+                            description = "TCP sync port of the agent's Syncthing instance; the system notes instance (services.obsidian-notes) owns 22000.";
+                        };
+
+                        gui = lib.mkOption {
+                            type = lib.types.port;
+                            default = 8385;
+                            description = "Loopback GUI port of the agent's Syncthing instance; the system notes instance owns 8384.";
+                        };
+                    };
+                };
             };
 
             profiles = lib.mkOption {
@@ -855,6 +942,13 @@ in {
                 group = name;
                 mode = "0400";
             }) (lib.filterAttrs (_: a: a.google.accounts != { }) cfg.agents))
+            //
+            (lib.mapAttrs' (name: _: lib.nameValuePair "syncthing-${name}-key" {
+                file = ../../../secrets/syncthing-${name}-key.age;
+                owner = name;
+                group = name;
+                mode = "0400";
+            }) (lib.filterAttrs (_: a: a.obsidian.enable && a.obsidian.sync.enable) cfg.agents))
         );
     };
 }
