@@ -17,7 +17,7 @@
         ../modules/development/claude-code.nix
         ../modules/development/latex.nix
 
-        ../modules/development/remote-desktop.nix
+        ../modules/remote
         ../services/tailscale.nix
 
         ../modules/apps
@@ -32,8 +32,6 @@
 
     environment.systemPackages = [
         inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default
-
-        (import ../modules/python-envs/env_ML.nix { inherit pkgs; }).base
 
         pkgs.efibootmgr
         (pkgs.writeShellScriptBin "boot-windows" ''

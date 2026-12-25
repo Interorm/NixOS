@@ -11,7 +11,10 @@
         else [ "--${name}" (toString value) ]
     ) attrs);
 
-    modelPath = name: m: "${config.services.huggingface-models.paths.${name}}/${baseNameOf m.model.file}";
+    hf = config.services.huggingface-models;
+    modelFiles = m: m.model.files ++ lib.attrValues m.model.auxillaries;
+    localPath = name: file: "${hf.paths.${name}}/${baseNameOf file}";
+    modelPath = name: m: localPath name (lib.head m.model.files);
 
     unitName = name: "ninfer-${lib.replaceStrings ["/" " "] ["-" "-"] name}";
 
@@ -26,12 +29,12 @@
     cudaPackages = pkgs.cudaPackages_13_2;
     ninfer = pkgs.stdenv.mkDerivation (finalAttrs: {
         pname = "ninfer";
-        version = "unstable-2026-09-08";
+        version = "unstable-2026-12-16";
         src = pkgs.fetchFromGitHub {
             owner = "Neroued";
             repo = "ninfer";
-            rev = "641ef3e7af08fe8f58b769e9f7505f642975a9dc";
-            hash = "sha256-RsGsaB93lezcebwYQT6cq4iL7PteRuY2/40OJ98H1CU=";
+            rev = "06013e643f84b02ed73b3b01a21ff26dfb3aa224";
+            hash = "sha256-TEIJzySdPwcaR8Fd0jvQD8DpAtOssAWeIyh2o2JajsM=";
         };
 
         nativeBuildInputs = with pkgs; [
@@ -44,6 +47,9 @@
 
         buildInputs = with pkgs; [
             curl
+            libjpeg
+            hwloc
+            liburing
             ffmpeg
         ] ++ (with cudaPackages; [
             cuda_cudart
@@ -144,7 +150,18 @@ in {
 
                     model = {
                         repo = lib.mkOption { type = lib.types.str; };
-                        file = lib.mkOption { type = lib.types.str; };
+                        files = lib.mkOption {
+                            type = lib.types.listOf lib.types.str;
+                            default = [];
+                            example = [ "neroued/Qwen4-35B-A3B-NInfer" ];
+                            description = "Model files for the base LLM. The first entry will be used for the --model keyword and lead to automatic discovery";
+                        };
+                        auxillaries = lib.mkOption {
+                            type = lib.types.attrsOf lib.types.str;
+                            default = { };
+                            example = { ngram-table = "qwen4_35b_a3b.ngram-q8.ninfer"; };
+                            description = "Named filepaths that allow mmproj, mtp and ple specific files to be loaded. The name informs the --option for llama.cpp";
+                        };
                     };
 
                     device = lib.mkOption { type = lib.types.nullOr lib.types.int; default = null; };
@@ -173,7 +190,7 @@ in {
         environment.systemPackages = [ ninfer ninferctl ];
 
         services.huggingface-models.models = lib.mkMerge (lib.mapAttrsToList (name: m:
-            { ${name} = { repo = m.model.repo; files = [ m.model.file ]; target = "${name}.ninfer"; }; }
+            { ${name} = { repo = m.model.repo; files = modelFiles m; target = name; }; }
         ) cfg.instances);
 
         systemd.services = lib.mapAttrs' (name: m:
@@ -194,6 +211,7 @@ in {
                         [ "${ninfer}/bin/ninfer-serve" ]
                         ++ [ (modelPath name m) ]
                         ++ [ "--model-id" name ]
+                        ++ argPairs (lib.mapAttrs (_: localPath name) m.model.auxillaries)
                         ++ [ "--host" m.host "--port" (toString m.port) ]
                         ++ (argPairs m.arguements)
                     );

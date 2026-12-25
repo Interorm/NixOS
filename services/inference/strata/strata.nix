@@ -375,11 +375,11 @@ in {
                 files = m.model.shards;
                 target = name;
             }) cfg.instances;
-        } // lib.optionalAttrs ((options.services ? model-gateway) && cfg.modelGateway) {
-            model-gateway.endpoints = lib.mkMerge
+        } // lib.optionalAttrs (options.services ? model-gateway) {
+            model-gateway.endpoints = lib.mkIf cfg.modelGateway (lib.mkMerge
                 (lib.mapAttrsToList (name: m: {
                     ${name} = { url = "http://${m.host}:${toString m.port}"; };
-                }) cfg.instances);
+                }) cfg.instances));
         };
 
         systemd.services =
