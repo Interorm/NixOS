@@ -233,23 +233,23 @@
         # Optional: mirror the vault to Karl's devices (tailnet only). One
         # Syncthing instance per agent, pinned identity, own ports so it never
         # collides with the system-wide notes instance.
-        services.syncthing = lib.mkIf (agent.obsidian.enable && agent.obsidian.sync) {
+        services.syncthing = lib.mkIf (agent.obsidian.enable && agent.obsidian.sync.enable) {
             enable = true;
-            guiAddress = "127.0.0.1:${toString agent.obsidian.syncGuiPort}";
-            cert = toString (pkgs.writeText "syncthing-${name}-cert.pem" agent.obsidian.syncCert);
+            guiAddress = "127.0.0.1:${toString agent.obsidian.sync.port.gui}";
+            cert = toString (pkgs.writeText "syncthing-${name}-cert.pem" agent.obsidian.sync.cert);
             key = syncthingKeyFile;
             overrideDevices = false;
             overrideFolders = true;
             settings = {
                 options = {
-                    listenAddresses = [ "tcp://0.0.0.0:${toString agent.obsidian.syncPort}" ];
+                    listenAddresses = [ "tcp://0.0.0.0:${toString agent.obsidian.sync.port.sync}" ];
                     globalAnnounceEnabled = false;
                     localAnnounceEnabled = false;
                     relaysEnabled = false;
                     natEnabled = false;
                     urAccepted = -1;
                 };
-                inherit (agent.obsidian) devices;
+                inherit (agent.obsidian.sync) devices;
                 folders."hermes-${name}" = {
                     id = "hermes-${name}";
                     label = "Hermes Memory (${name})";
@@ -262,7 +262,7 @@
                     # .obsidian holds HM symlinks into /nix/store (app.json,
                     # core-plugins.json): device-local config, never synced.
                     ignorePatterns = [ ".obsidian/" ];
-                    devices = lib.attrNames agent.obsidian.devices;
+                    devices = lib.attrNames agent.obsidian.sync.devices;
                 };
             };
         };
@@ -637,48 +637,53 @@
                     description = "List of named obsidian extensions avaible to NixOS";
                 };
 
-                sync = lib.mkOption {
-                    type = lib.types.bool;
-                    default = false;
-                    description = ''
-                        Also sync the agent's vault with Karl's devices through a
-                        per-agent Syncthing user service (HM). Tailnet-only; pair
-                        peers through the loopback GUI on `syncGuiPort`. The pinned
-                        identity comes from syncthing-<agent>-key.age + `syncCert`.
-                    '';
-                };
+                sync = {
+                    enable = lib.mkOption {
+                        type = lib.types.bool;
+                        default = false;
+                        description = ''
+                            Also sync the agent's vault with Karl's devices through a
+                            per-agent Syncthing user service (HM). Tailnet-only; pair
+                            peers through the loopback GUI on `sync.port.gui`. The
+                            pinned identity comes from syncthing-<agent>-key.age +
+                            `sync.cert`.
+                        '';
+                    };
 
-                syncCert = lib.mkOption {
-                    type = lib.types.str;
-                    default = "";
-                    description = ''
-                        PEM of the pinned Syncthing certificate matching
-                        syncthing-<agent>-key.age. Public (the device ID derives
-                        from it); keep both in sync.
-                    '';
-                };
+                    cert = lib.mkOption {
+                        type = lib.types.str;
+                        default = "";
+                        description = ''
+                            PEM of the pinned Syncthing certificate matching
+                            syncthing-<agent>-key.age. Public (the device ID derives
+                            from it); keep both in sync.
+                        '';
+                    };
 
-                devices = lib.mkOption {
-                    type = lib.types.attrsOf lib.types.attrs;
-                    default = { };
-                    description = ''
-                        Syncthing peers the vault folder is shared with (shape of
-                        services.syncthing.settings.devices). Re-posted on every
-                        activation; GUI-paired peers are kept (overrideDevices is
-                        off), so recording an ID here just makes it declarative.
-                    '';
-                };
+                    devices = lib.mkOption {
+                        type = lib.types.attrsOf lib.types.attrs;
+                        default = { };
+                        description = ''
+                            Syncthing peers the vault folder is shared with (shape of
+                            services.syncthing.settings.devices). Re-posted on every
+                            activation; GUI-paired peers are kept (overrideDevices is
+                            off), so recording an ID here just makes it declarative.
+                        '';
+                    };
 
-                syncPort = lib.mkOption {
-                    type = lib.types.port;
-                    default = 22001;
-                    description = "Sync port of the agent's Syncthing instance; the system notes instance (services.obsidian-notes) owns 22000.";
-                };
+                    port = {
+                        sync = lib.mkOption {
+                            type = lib.types.port;
+                            default = 22001;
+                            description = "TCP sync port of the agent's Syncthing instance; the system notes instance (services.obsidian-notes) owns 22000.";
+                        };
 
-                syncGuiPort = lib.mkOption {
-                    type = lib.types.port;
-                    default = 8385;
-                    description = "Loopback GUI port of the agent's Syncthing instance; the system notes instance owns 8384.";
+                        gui = lib.mkOption {
+                            type = lib.types.port;
+                            default = 8385;
+                            description = "Loopback GUI port of the agent's Syncthing instance; the system notes instance owns 8384.";
+                        };
+                    };
                 };
             };
 
@@ -943,7 +948,7 @@ in {
                 owner = name;
                 group = name;
                 mode = "0400";
-            }) (lib.filterAttrs (_: a: a.obsidian.enable && a.obsidian.sync) cfg.agents))
+            }) (lib.filterAttrs (_: a: a.obsidian.enable && a.obsidian.sync.enable) cfg.agents))
         );
     };
 }

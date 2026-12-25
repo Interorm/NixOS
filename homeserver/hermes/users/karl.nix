@@ -110,24 +110,26 @@ in {
             # (tailnet only), separate from the personal notes vault. Pinned
             # identity; device ID:
             # ZUNSMJO-76EHA6W-7TRD46M-VI7FJMJ-J4X5FIR-CUOMBH5-IJONPZQ-SOUXNA7
-            sync = true;
-            syncCert = ''
-                -----BEGIN CERTIFICATE-----
-                MIIBnzCCAVGgAwIBAgIIbUY5JIaYLT0wBQYDK2VwMEoxEjAQBgNVBAoTCVN5bmN0
-                aGluZzEgMB4GA1UECxMXQXV0b21hdGljYWxseSBHZW5lcmF0ZWQxEjAQBgNVBAMT
-                CXN5bmN0aGluZzAeFw0yNjEyMjUwMDAwMDBaFw00NjEyMjAwMDAwMDBaMEoxEjAQ
-                BgNVBAoTCVN5bmN0aGluZzEgMB4GA1UECxMXQXV0b21hdGljYWxseSBHZW5lcmF0
-                ZWQxEjAQBgNVBAMTCXN5bmN0aGluZzAqMAUGAytlcAMhAPmjllLdjTWaLquxQMY+
-                Uko8rxLOaZ8vuuUH1gOufT/Co1UwUzAOBgNVHQ8BAf8EBAMCBaAwHQYDVR0lBBYw
-                FAYIKwYBBQUHAwEGCCsGAQUFBwMCMAwGA1UdEwEB/wQCMAAwFAYDVR0RBA0wC4IJ
-                c3luY3RoaW5nMAUGAytlcANBALPVszjgktWGpERbxXWwd4oeYd8FbPYpZ9X0nrVW
-                wobPN40zI4vlIkdGly1SlhxiPwhjnL8stwMAbVbzD6FJsQc=
-                -----END CERTIFICATE-----
-            '';
-            devices = {
-                karls-pc = {
-                    id = "KX4TJC4-EPAOWZQ-3XTXZDP-QEYJFGX-QRQQ662-Y4NPH4H-SAPS2KS-EQYL6AJ";
-                    addresses = [ "tcp://100.77.210.123:22001" ];
+            sync = {
+                enable = true;
+                cert = ''
+                    -----BEGIN CERTIFICATE-----
+                    MIIBnzCCAVGgAwIBAgIIbUY5JIaYLT0wBQYDK2VwMEoxEjAQBgNVBAoTCVN5bmN0
+                    aGluZzEgMB4GA1UECxMXQXV0b21hdGljYWxseSBHZW5lcmF0ZWQxEjAQBgNVBAMT
+                    CXN5bmN0aGluZzAeFw0yNjEyMjUwMDAwMDBaFw00NjEyMjAwMDAwMDBaMEoxEjAQ
+                    BgNVBAoTCVN5bmN0aGluZzEgMB4GA1UECxMXQXV0b21hdGljYWxseSBHZW5lcmF0
+                    ZWQxEjAQBgNVBAMTCXN5bmN0aGluZzAqMAUGAytlcAMhAPmjllLdjTWaLquxQMY+
+                    Uko8rxLOaZ8vuuUH1gOufT/Co1UwUzAOBgNVHQ8BAf8EBAMCBaAwHQYDVR0lBBYw
+                    FAYIKwYBBQUHAwEGCCsGAQUFBwMCMAwGA1UdEwEB/wQCMAAwFAYDVR0RBA0wC4IJ
+                    c3luY3RoaW5nMAUGAytlcANBALPVszjgktWGpERbxXWwd4oeYd8FbPYpZ9X0nrVW
+                    wobPN40zI4vlIkdGly1SlhxiPwhjnL8stwMAbVbzD6FJsQc=
+                    -----END CERTIFICATE-----
+                '';
+                devices = {
+                    karls-pc = {
+                        id = "KX4TJC4-EPAOWZQ-3XTXZDP-QEYJFGX-QRQQ662-Y4NPH4H-SAPS2KS-EQYL6AJ";
+                        addresses = [ "tcp://100.77.210.123:22001" ];
+                    };
                 };
             };
         };

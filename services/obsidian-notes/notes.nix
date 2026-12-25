@@ -54,19 +54,21 @@ in {
             description = "Syncthing home/config/database directory for this instance.";
         };
 
-        guiPort = lib.mkOption {
-            type = lib.types.port;
-            default = 8384;
-            description = ''
-                Syncthing web UI port, bound to loopback only. Pair devices through
-                an SSH tunnel: `ssh -L 8384:localhost:8384 homeserver@100.85.69.106`.
-            '';
-        };
+        port = {
+            gui = lib.mkOption {
+                type = lib.types.port;
+                default = 8384;
+                description = ''
+                    Syncthing web UI port, bound to loopback only. Pair devices through
+                    an SSH tunnel: `ssh -L 8384:localhost:8384 homeserver@100.85.69.106`.
+                '';
+            };
 
-        syncPort = lib.mkOption {
-            type = lib.types.port;
-            default = 22000;
-            description = "Syncthing TCP sync port. Only reachable through tailscale0 (firewall) or loopback.";
+            sync = lib.mkOption {
+                type = lib.types.port;
+                default = 22000;
+                description = "Syncthing TCP sync port. Only reachable through tailscale0 (firewall) or loopback.";
+            };
         };
 
         devices = lib.mkOption {
@@ -132,7 +134,7 @@ in {
             user = cfg.user;
             group = cfg.user;
             dataDir = cfg.dataDir;
-            guiAddress = "127.0.0.1:${toString cfg.guiPort}";
+            guiAddress = "127.0.0.1:${toString cfg.port.gui}";
             cert = toString (pkgs.writeText "syncthing-notes-cert.pem" certPem);
             key = config.age.secrets."syncthing-notes-key".path;
 
@@ -149,7 +151,7 @@ in {
                 # talk to anything outside the tailnet. Peers are dialled by the
                 # tailnet addresses declared in `devices`.
                 options = {
-                    listenAddresses = [ "tcp://0.0.0.0:${toString cfg.syncPort}" ];
+                    listenAddresses = [ "tcp://0.0.0.0:${toString cfg.port.sync}" ];
                     globalAnnounceEnabled = false;
                     localAnnounceEnabled = false;
                     relaysEnabled = false;
