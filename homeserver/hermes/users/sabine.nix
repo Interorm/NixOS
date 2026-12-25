@@ -50,5 +50,12 @@ in {
         '';
 
         profiles = { };
+
+        obsidian = {
+            enable = true;
+            settings = {
+                alwaysUpdateLinks = true;
+            };
+        };
     };
 }
