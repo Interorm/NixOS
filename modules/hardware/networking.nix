@@ -16,9 +16,12 @@
 
 
     environment.systemPackages = with pkgs; [
-        iputils
+        iputils curl
         openssh tmux
     ];
 
-    services.openssh.enable = true;
+    services.openssh = {
+        enable = true;
+        settings.PasswordAuthentication = false;
+    }
 }

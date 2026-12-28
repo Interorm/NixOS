@@ -26,7 +26,7 @@
         ./inference.nix
     ];
 
-    networking.hostName = "Karls-PC";
+    networking.hostName = "workstation";
 
     age.identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
 
