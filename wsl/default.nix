@@ -17,13 +17,11 @@
         ../modules/development
         ../modules/development/claude-code.nix
         ../modules/development/latex.nix
+
+        ./wsl-ssh
     ];
 
-    environment.systemPackages = [ 
-        inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default 
-        pkgs.unison
-    ];
-
+    environment.systemPackages = [ inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default ];
     age.identityPaths = [ "/mnt/c/Users/karli/.ssh/id_ed25519" ];
 
     programs.git = {

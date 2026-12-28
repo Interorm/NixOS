@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 let
     windows-ssh = pkgs.symlinkJoin {
         name = "windows-ssh";
