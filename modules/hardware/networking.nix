@@ -18,6 +18,7 @@
     environment.systemPackages = with pkgs; [
         iputils curl
         openssh tmux
+        unison 
     ];
 
     services.openssh = {

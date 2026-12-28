@@ -74,15 +74,6 @@ in
             ];
         };
 
-        hag = nixpkgs.lib.nixosSystem {
-            system = "aarch64-linux";
-            specialArgs = { inherit inputs; };
-
-            modules = [
-                ./hag
-            ];
-        };
-
         wsl = nixpkgs.lib.nixosSystem {
             system = "aarch64-linux";
             specialArgs = { inherit inputs; };
