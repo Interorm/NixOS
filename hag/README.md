@@ -80,14 +80,18 @@ dd if=/dev/zero of=/dev/mmcblk0 bs=512 count=64 conv=notrunc status=progress
 SZ=$(blockdev --getsz /dev/mmcblk0)
 dd if=/dev/zero of=/dev/mmcblk0 bs=512 seek=$((SZ-64)) count=64 conv=notrunc status=progress
 
-# 3. same layout as the SD image: FAT FIRMWARE (30 MiB) at 16 MiB, then ext4 root
+# 3. same layout as the SD image: FAT FIRMWARE (30 MiB) at 16 MiB, then ext4 root.
+#    p2 MUST carry the bootable flag: U-Boot `bootflow scan` runs with
+#    BOOTFLOWIF_ONLY_BOOTABLE and, when no partition is flagged bootable,
+#    scans only partition 1 - where extlinux.conf is not.
 sfdisk /dev/mmcblk0 <<'EOF'
 label: dos
 unit: sectors
 start=32768, size=61440, type=c
-start=94208, type=83
+start=94208, type=83, bootable
 EOF
 partprobe /dev/mmcblk0
+sfdisk -d /dev/mmcblk0 | grep p2    # expect: type=83, bootable
 
 # 4. format with the labels the config expects
 mkfs.vfat -F 32 -n FIRMWARE /dev/mmcblk0p1
