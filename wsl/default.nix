@@ -19,7 +19,11 @@
         ../modules/development/latex.nix
     ];
 
-    environment.systemPackages = [ inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+    environment.systemPackages = [ 
+        inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default 
+        pkgs.unison
+    ];
+
     age.identityPaths = [ "/mnt/c/Users/karli/.ssh/id_ed25519" ];
 
     programs.git = {
