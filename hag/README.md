@@ -109,6 +109,11 @@ mount /dev/mmcblk0p2 /mnt
 mkdir -p /mnt/boot/firmware
 mount /dev/mmcblk0p1 /mnt/boot/firmware
 cd /root/NixOS && nixos-install --root /mnt --flake .#hag --no-root-passwd
+
+# optional: keep the running (SD) system's SSH host identity so existing
+# known_hosts entries stay valid instead of generating fresh keys on first boot
+cp -a /etc/ssh/ssh_host_* /mnt/etc/ssh/
+
 ls /mnt/boot/extlinux/extlinux.conf
 ls /mnt/boot/nixos/*/rockchip/rk3566-ha-green.dtb
 umount /mnt/boot/firmware /mnt
