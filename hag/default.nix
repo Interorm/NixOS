@@ -14,6 +14,10 @@
         ../modules/development
     ];
 
+    # modules/development/docker.nix sets this unconditionally; the HAG has no
+    # NVIDIA GPU, so the container-toolkit driver assertion must not fire.
+    hardware.nvidia-container-toolkit.enable = lib.mkForce false;
+
     networking.hostName = "hag";
 
     users.users.root.openssh.authorizedKeys.keys = [
