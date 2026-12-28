@@ -63,6 +63,60 @@ Insert the card, connect Ethernet + power. Card out → HAOS boots from eMMC.
 - Accelerators (NPU, Mali GPU, MPP/RGA codecs) are vendor-kernel territory and
   do not work on mainline — irrelevant for an auxiliary server.
 
+## Make NixOS permanent on the eMMC (free the microSD)
+
+Run as **root** over ssh from the SD-booted NixOS (the host authorises your key
+for root; there is no other user). `mmcblk0` = eMMC (target), `mmcblk1` =
+microSD — check `lsblk` and `findmnt /` first. This erases HAOS on the eMMC; the
+stock SPL (LBA 64–16383) and the SPI NOR are not touched.
+
+```bash
+# 1. save the proven U-Boot FIT from the SD card's 8 MiB window
+dd if=/dev/mmcblk1 bs=1M skip=8 count=8 of=/root/u-boot-green.itb status=progress
+sha256sum /root/u-boot-green.itb    # 15eea2ff...d485
+
+# 2. wipe only the old partition tables: first and last 32 KiB of the eMMC
+dd if=/dev/zero of=/dev/mmcblk0 bs=512 count=64 conv=notrunc status=progress
+SZ=$(blockdev --getsz /dev/mmcblk0)
+dd if=/dev/zero of=/dev/mmcblk0 bs=512 seek=$((SZ-64)) count=64 conv=notrunc status=progress
+
+# 3. same layout as the SD image: FAT FIRMWARE (30 MiB) at 16 MiB, then ext4 root
+sfdisk /dev/mmcblk0 <<'EOF'
+label: dos
+unit: sectors
+start=32768, size=61440, type=c
+start=94208, type=83
+EOF
+partprobe /dev/mmcblk0
+
+# 4. format with the labels the config expects
+mkfs.vfat -F 32 -n FIRMWARE /dev/mmcblk0p1
+mkfs.ext4 -L NIXOS_SD -F /dev/mmcblk0p2
+
+# 5. the verified U-Boot FIT into the eMMC's 8 MiB window
+dd if=/root/u-boot-green.itb of=/dev/mmcblk0 bs=1M seek=8 conv=notrunc status=progress
+dd if=/dev/mmcblk0 bs=1M skip=8 count=1 status=none | od -An -tx1 -N4   # d0 0d fe ed
+dd if=/dev/mmcblk0 bs=512 skip=64 count=4 status=none | od -An -tc      # RKNS (SPL intact)
+
+# 6. install the system from the flake (closure already in the store from the
+#    WSL rebuild; public repo, so clone as root on the HAG)
+git clone https://github.com/Interorm/NixOS /root/NixOS
+mount /dev/mmcblk0p2 /mnt
+mkdir -p /mnt/boot/firmware
+mount /dev/mmcblk0p1 /mnt/boot/firmware
+cd /root/NixOS && nixos-install --root /mnt --flake .#hag --no-root-passwd
+ls /mnt/boot/extlinux/extlinux.conf
+ls /mnt/boot/nixos/*/rockchip/rk3566-ha-green.dtb
+umount /mnt/boot/firmware /mnt
+
+# 7. poweroff, pull the microSD, power on: findmnt / -> /dev/mmcblk0p2
+```
+
+After the eMMC boot is confirmed, reformat the SD card for other use. Do not
+reinsert the old NixOS SD image: the SPL boots the SD first and both roots
+carry the label `NIXOS_SD`. Never `dd` a whole disk image onto `/dev/mmcblk0` —
+the image is zero in the loader area and would wipe the eMMC SPL.
+
 ## Restore to stock
 
 Flash the official HA Green installer image (`haos_green-*.img.xz`) per the
