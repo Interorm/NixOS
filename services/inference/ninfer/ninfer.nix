@@ -56,6 +56,9 @@
             cccl
             libcublas
             cuda_nvtx
+            # measurement.cpp includes <cuda_profiler_api.h>; CUDA 13 ships that
+            # header in its own redist component, not in cuda_cudart.
+            cuda_profiler_api
         ]);
 
         cmakeFlags = [
@@ -69,6 +72,12 @@
             runHook preInstall
             install -Dm755 apps/ninfer       "$out/bin/ninfer"
             install -Dm755 apps/ninfer-serve "$out/bin/ninfer-serve"
+            # SHARED targets (ninfer_ops, ninfer_core, ninfer_cpu, ...) land in
+            # the build tree's lib/ (CMAKE_LIBRARY_OUTPUT_DIRECTORY).  The
+            # binaries carry $ORIGIN/../lib build RPATHs, so preserving the
+            # bin/ + lib/ layout lets the loader find them.
+            mkdir -p "$out/lib"
+            install -m755 lib/*.so* "$out/lib/"
             runHook postInstall
         '';
 
