@@ -52,7 +52,9 @@
                 };
 
                 arguements = {
-                    max-context = 1048576;
+                    # RTX 5090 example config: 262144 default, 524288 max
+                    # (the startup working set must fit a full max-context request)
+                    max-context = 524288;
                     kv-dtype = "k8v4";
                     max-concurrency = 8;
 
