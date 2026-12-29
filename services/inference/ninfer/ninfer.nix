@@ -56,6 +56,9 @@
             cccl
             libcublas
             cuda_nvtx
+            # measurement.cpp includes <cuda_profiler_api.h>; CUDA 13 ships that
+            # header in its own redist component, not in cuda_cudart.
+            cuda_profiler_api
         ]);
 
         cmakeFlags = [
