@@ -53,7 +53,10 @@
 
                 arguements = {
                     max-context = 1048576;
-                    kv-dtype = "k8v4";
+                    # nvfp4 KV (~4.9 KB/token with MTP) so a full 1M-token
+                    # startup working set fits the 5090 budget; k8v4 would need
+                    # ~9.6 GiB and fp8 ~11.9 GiB.
+                    kv-dtype = "nvfp4";
                     max-concurrency = 8;
 
                     prefill-chunk = 4096;
