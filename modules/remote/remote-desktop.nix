@@ -5,6 +5,6 @@
     services.xrdp = {
         enable = true;
         openFirewall = true;
-        defaultWindowManager = "startplasma-x11";
+        defaultWindowManager = "cinnamon-session-cinnamon";
     };
 }

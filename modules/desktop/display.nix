@@ -3,22 +3,18 @@
     ...
 }: {
     services = {
-        desktopManager.plasma6.enable = true;
-        displayManager.sddm = {
-            enable = true;
-            wayland.enable = true;
-        };
+        desktopManager.cinnamon.enable = true;
+        displayManager.defaultSession = "cinnamon-wayland";
 
-        # Fallback for X11
+        # The greeter itself runs on X11; the session it starts is Wayland.
         xserver = {
             enable = true;
+            displayManager.lightdm.enable = true;
             xkb.layout = "de";
             xkb.variant = "";
         };
     };
 
-    environment.plasma6.excludePackages = with pkgs.kdePackages; [
-        qrca
-        elisa
-    ];
+    # Run Electron/Chromium apps (VS Code, Discord) natively on Wayland.
+    environment.sessionVariables.NIXOS_OZONE_WL = "1";
 }
