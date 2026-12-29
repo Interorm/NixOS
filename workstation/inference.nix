@@ -53,7 +53,7 @@
 
                 arguements = {
                     max-context = 1048576;
-                    kv-dtype = "k8v4";
+                    kv-dtype = "nvfp4";
                     max-concurrency = 8;
 
                     prefill-chunk = 4096;

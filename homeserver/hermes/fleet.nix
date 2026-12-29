@@ -42,7 +42,7 @@ in {
     services.hermes-agents = {
         enable = true;
 
-        defaultModel = "Gemma4-E4B";
+        defaultModel = "Qwen4-35B-A3B";
 
         dashboard.host = "0.0.0.0";
 
@@ -86,12 +86,6 @@ in {
                     api_key = "\${OPENAI_API_KEY}";
                 };
                 title_generation = {
-                    provider = "custom";
-                    model = "Gemma4-E4B";
-                    base_url = "http://127.0.0.1:8080/v1";
-                    api_key = "\${OPENAI_API_KEY}";
-                };
-                vision = {
                     provider = "custom";
                     model = "Gemma4-E4B";
                     base_url = "http://127.0.0.1:8080/v1";
