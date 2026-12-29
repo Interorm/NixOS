@@ -56,7 +56,7 @@
                     kv-dtype = "k8v4";
                     max-concurrency = 8;
 
-                    prefill_chunk = 4096;
+                    prefill-chunk = 4096;
                     memory-headroom = "1GiB";
                     cuda-graph = true;
 
