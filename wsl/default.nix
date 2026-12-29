@@ -39,4 +39,5 @@
 
 
     system.stateVersion = "26.05";
+    home-manager.users.nixos.home.stateVersion = "26.05";
 }
