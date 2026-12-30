@@ -14,7 +14,7 @@ in {
         webapp.port = 9080;
 
         sshKeys = [
-            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOH8RZAPIW6QtCf47hpdpLhPVd30PtbktPPSQJ6JooPd jonbrod@laptop"
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJVXttq9k1niasz022F62ipMWAcw/IW8DTllR6xQdvn2 jonbrod@laptop"
         ];
         extraPackages = with pkgs; [ elan ];
 
