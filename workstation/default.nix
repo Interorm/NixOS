@@ -14,7 +14,7 @@
         ./users/users.nix
 
         ../modules/development/vscode.nix
-        ../modules/development/claude-code.nix
+        ../modules/development/pi-agent.nix
         ../modules/development/latex.nix
 
         ../modules/remote
