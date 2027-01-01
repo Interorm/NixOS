@@ -28,6 +28,18 @@
 
     networking.hostName = "workstation";
 
+    # Always use the RTX 5090: blacklist the Granite Ridge iGPU (Radeon 610M)
+    # so it never registers a DRM/Vulkan device, and pin the GL/Vulkan loaders
+    # to the NVIDIA driver. Steam inherits these from the session.
+    boot.blacklistedKernelModules = [ "amdgpu" ];
+    environment.sessionVariables = {
+        VK_DRIVER_FILES = "/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json";
+        VK_ICD_FILENAMES = "/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json";
+        __GLX_VENDOR_LIBRARY_NAME = "nvidia";
+        __VK_LAYER_NV_optimus = "NVIDIA_only";
+        GBM_BACKEND = "nvidia-drm";
+    };
+
     age.identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
 
     environment.systemPackages = [
