@@ -24,6 +24,7 @@
         ../modules/gaming
 
         ./inference.nix
+        ./sunshine.nix
     ];
 
     networking.hostName = "workstation";
