@@ -45,6 +45,18 @@
     hardware.enableRedistributableFirmware = true;
     boot.kernelPackages = lib.mkForce pkgs.linuxPackages_latest;
 
+    # The MT7927's Bluetooth side is the MT6639, whose firmware blob is not in
+    # linux-firmware (MediaTek has not submitted it — only the WiFi half is).
+    # Without it btmtk fails with "Failed to load firmware file (-2)" and
+    # resets hci0 in a loop. Blob extracted from the ASUS board driver ZIP
+    # (mtkwlan.dat); sha256 669c5c99a0c59c85c1285d3d1b8b31915c2d31341a2244f4eddcbfd60ffbbc76.
+    hardware.firmware = [
+        (pkgs.runCommand "mediatek-mt6639-bt-firmware" { } ''
+            install -Dm644 ${./firmware/BT_RAM_CODE_MT6639_2_1_hdr.bin} \
+                $out/lib/firmware/mediatek/mt7927/BT_RAM_CODE_MT6639_2_1_hdr.bin
+        '')
+    ];
+
     age.identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
 
     environment.systemPackages = [
