@@ -19,7 +19,7 @@ let
 
   agentRules = builtins.mapAttrs (name: agent:
     if agent.sshKeys != [ ] then
-      { publicKeys = agent.sshKeys ++ [ homeserver ]; }
+      { publicKeys = agent.sshKeys ++ [ homeserver admin ]; }
     else
       { publicKeys = [ admin homeserver ]; }
   ) agents;
