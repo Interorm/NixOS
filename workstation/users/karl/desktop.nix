@@ -19,12 +19,6 @@ in {
         x11.enable = true;
     };
 
-    services.displayManager.autoLogin = {
-        enable = true;
-        user = "karl";
-    };
-
-
     # GTK apps (Firefox, …) read these; Plasma reads kdeglobals below.
     gtk = {
         enable = true;
