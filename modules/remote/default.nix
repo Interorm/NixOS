@@ -1,3 +1,6 @@
 { ... }: {
-    imports = [ ./remote-desktop.nix ];
+    imports = [
+        ./remote-desktop.nix
+        ./sunshine.nix
+    ];
 }
