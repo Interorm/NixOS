@@ -15,7 +15,7 @@
 
     imports = [
         ../modules/development
-        ../modules/development/claude-code.nix
+        ../modules/development/pi-agent.nix
         ../modules/development/latex.nix
 
         ./wsl-ssh
