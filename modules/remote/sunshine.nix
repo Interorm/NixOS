@@ -12,7 +12,7 @@
 #     DRM connector.  KMS only enumerates outputs that are lit; when the real
 #     monitor is switched off or unplugged the desktop still has a lit output,
 #     so streaming keeps working.  This is kernel/DRM level and therefore
-#     independent of the desktop (Cinnamon, KDE, GNOME, ...).
+#     independent of the desktop (KDE Plasma, GNOME, ...).
 #   * keepAwake: a user service holding the standard desktop idle inhibitors
 #     while Sunshine runs, so the compositor does not blank the outputs
 #     (including the virtual one) on the idle timeout.
@@ -207,6 +207,11 @@ in {
                         for p in /sys/class/drm/*/status; do
                           echo "$(basename "$(dirname "$p")"): $(cat "$p")"
                         done
+
+                    On the workstation the Radeon iGPU is blacklisted
+                    (`boot.blacklistedKernelModules = [ "amdgpu" ]`), so only
+                    the RTX 5090 registers DRM connectors — the listing above
+                    shows just that card's outputs.
 
                     The connector is force-enabled (`video=<connector>:e`) and
                     given the EDID below (needed on the NVIDIA proprietary
