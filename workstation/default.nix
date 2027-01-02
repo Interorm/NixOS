@@ -43,6 +43,7 @@
 
     # Enable Bluetooth
     hardware.enableRedistributableFirmware = true;
+    boot.kernelPackages = lib.mkForce pkgs.linuxPackages_latest;
 
     age.identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
 
@@ -50,11 +51,11 @@
         inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default
 
         pkgs.efibootmgr
-        (pkgs.writeShellScriptBin "boot-windows" ''
-            set -euo pipefail
-            sudo efibootmgr --bootnext 0000
-            sudo reboot
-        '')
+        # (pkgs.writeShellScriptBin "boot-windows" ''
+        #     set -euo pipefail
+        #     sudo efibootmgr --bootnext 0000
+        #     sudo reboot
+        # '')
     ];
 
     system.stateVersion = "26.05";
