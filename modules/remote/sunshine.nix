@@ -204,8 +204,9 @@ in {
                     "HDMI-A-2".  Must be a free output on the GPU; list the
                     current connectors with:
 
-                        for p in /sys/class/drm/*/status; do
-                          echo "$(basename "$(dirname "$p")"): $(cat "$p")"
+                        for p in /sys/class/drm/card*-*/status; do
+                          c=$(basename "$(dirname "$p")")
+                          echo "''${c#*-}: $(cat "$p")"
                         done
 
                     On the workstation the Radeon iGPU is blacklisted
