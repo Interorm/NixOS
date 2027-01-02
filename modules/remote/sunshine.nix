@@ -286,7 +286,15 @@ in {
                 # every desktop environment.  Auto-probing would pick wlr/kwin/
                 # portal/x11 depending on the session, or fail when the display
                 # was off at startup.
-                settings.capture = lib.mkDefault "kms";
+                settings = {
+                    capture = lib.mkDefault "kms";
+
+                    # The web UI is opened via the host's name/IP, not
+                    # localhost.  CSRF protection only pre-allows localhost
+                    # origins, so whitelist the host's own names here; a host
+                    # can override this to add its IP or other names.
+                    csrf_allowed_origins = lib.mkDefault "https://${config.networking.hostName},https://${config.networking.hostName}.local";
+                };
 
                 applications.apps =
                     [{ name = "Desktop"; }]
