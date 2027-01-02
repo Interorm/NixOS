@@ -25,6 +25,8 @@
 
         ./inference.nix
         ./sunshine.nix
+
+        ../modules/comfyui.nix
     ];
 
     networking.hostName = "workstation";
@@ -64,4 +66,11 @@
     ];
 
     system.stateVersion = "26.05";
+
+    # ComfyUI for 3D model generation: on-demand command, not a daemon (see
+    # modules/comfyui.nix for the rationale and the VRAM coexistence note).
+    programs.comfyui = {
+      enable = true;
+      user = "karl";
+    };
 }
