@@ -140,7 +140,7 @@ in {
 
         remotes = {
             workstation-ninfer = {
-                mac = "A0:AD:9F:B1:E5:DB";
+                mac = "60:CF:84:83:C9:43";
                 ip = "192.168.42.42";
                 user = "karl";
 
@@ -155,7 +155,7 @@ in {
             };
 
             # workstation-strata = {
-            #     mac = "A0:AD:9F:B1:E5:DB";
+            #     mac = "60:CF:84:83:C9:43";
             #     ip = "192.168.42.42";
             #     user = "karl";
 
